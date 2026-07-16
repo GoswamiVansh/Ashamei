@@ -1,0 +1,12 @@
+{
+  "name": "ashamei-foundation",
+  "version": "1.0.0",
+  "description": "Ashamei Foundation - Non-Profit Website (MERN + TypeScript)",
+  "private": true,
+  "scripts": {
+    "dev:client": "cd client && npm run dev",
+    "dev:server": "cd server && npm run dev",
+    "install:all": "cd client && npm install && cd ../server && npm install",
+    "build": "cd client && npm run build"
+  }
+}

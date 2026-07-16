@@ -1,0 +1,304 @@
+import { useState, type FormEvent } from 'react';
+import ScrollReveal from '../components/ScrollReveal';
+import { api } from '../utils/api';
+import type { ApiResponse } from '../types';
+import { programs } from '../utils/data';
+
+const Donate = () => {
+  const amounts = [500, 1000, 2500, 5000, 10000, 25000];
+  const frequencies = [
+    { key: 'one-time', label: 'One-Time' },
+    { key: 'monthly', label: 'Monthly' },
+    { key: 'annually', label: 'Annually' },
+  ];
+
+  const [selectedAmount, setSelectedAmount] = useState<number>(2500);
+  const [customAmount, setCustomAmount] = useState('');
+  const [frequency, setFrequency] = useState('one-time');
+  const [formData, setFormData] = useState({
+    firstName: '',
+    lastName: '',
+    email: '',
+    phone: '',
+    program: '',
+    message: '',
+  });
+  const [status, setStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const finalAmount = customAmount ? Number(customAmount) : selectedAmount;
+
+  const getImpactMessage = (amount: number): string => {
+    if (amount >= 25000) return '🏥 Sponsors a full diagnostic health camp for an entire rural village';
+    if (amount >= 10000) return '🎓 Funds a student’s complete annual scholarship and learning materials';
+    if (amount >= 5000) return '💊 Provides life-saving medicines and nutritional kits for 50 patients';
+    if (amount >= 2500) return '📚 Equips a community learning center with textbooks and STEM supplies';
+    if (amount >= 1000) return '🩺 Covers comprehensive health check-ups and diagnostic tests for 10 elderly citizens';
+    return '❤️ Every rupee directly powers sustainable community interventions';
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setStatus(null);
+
+    try {
+      const response = await api.post<ApiResponse>('/donate', {
+        ...formData,
+        amount: finalAmount,
+        frequency,
+      });
+      if (response.success) {
+        setStatus({ type: 'success', message: response.message || 'Thank you for your generous contribution!' });
+        setFormData({ firstName: '', lastName: '', email: '', phone: '', program: '', message: '' });
+        setCustomAmount('');
+      } else {
+        setStatus({ type: 'error', message: response.error || 'Something went wrong' });
+      }
+    } catch {
+      setStatus({ type: 'error', message: 'Failed to process donation. Please try again.' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <main className="bg-white overflow-hidden">
+      {/* Hero Banner */}
+      <section className="bg-[#042F2E] text-white pt-28 pb-16 sm:pt-32 sm:pb-20 relative overflow-hidden">
+        <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#f97316_1px,transparent_1px)] [background-size:24px_24px]" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 space-y-4">
+          <span className="bg-orange-500/20 text-orange-300 border border-orange-500/30 text-xs font-extrabold uppercase tracking-widest px-4 py-1.5 rounded-full inline-block">
+            Support Direct Field Execution
+          </span>
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight">
+            Fund On-Ground <span className="text-orange-400">Community Programs</span>
+          </h1>
+          <p className="text-teal-100/90 text-lg sm:text-xl max-w-3xl mx-auto leading-relaxed">
+            Your contributions directly finance village medical screening camps, remedial learning centers, and revolving micro-capital. 100% tax-exempt under Section 80G.
+          </p>
+        </div>
+      </section>
+
+      {/* Main Donation Section */}
+      <section className="py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+          {/* Left Column: Interactive Donation Card */}
+          <ScrollReveal className="lg:col-span-7">
+            <form onSubmit={handleSubmit} className="bg-white rounded-3xl shadow-2xl border border-gray-100 p-8 sm:p-12 space-y-8">
+              <div>
+                <h3 className="text-2xl sm:text-3xl font-black text-[#042F2E]">Select Contribution</h3>
+                <p className="text-sm text-gray-500 mt-1">Choose donation frequency and amount.</p>
+              </div>
+
+              {/* Frequency Tabs */}
+              <div className="grid grid-cols-3 gap-2 p-1.5 bg-gray-100 rounded-2xl">
+                {frequencies.map((f) => (
+                  <button
+                    key={f.key}
+                    type="button"
+                    onClick={() => setFrequency(f.key)}
+                    className={`py-3 rounded-xl text-sm font-bold transition-all ${
+                      frequency === f.key
+                        ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-md'
+                        : 'text-gray-600 hover:text-gray-900'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Amount Selection Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {amounts.map((amt) => (
+                  <button
+                    key={amt}
+                    type="button"
+                    onClick={() => { setSelectedAmount(amt); setCustomAmount(''); }}
+                    className={`py-4 px-4 rounded-2xl border font-black text-lg sm:text-xl transition-all ${
+                      selectedAmount === amt && !customAmount
+                        ? 'bg-orange-50 border-orange-500 text-orange-600 shadow-md transform scale-[1.02]'
+                        : 'bg-white border-gray-200 text-gray-800 hover:border-orange-300'
+                    }`}
+                  >
+                    ₹{amt.toLocaleString()}
+                  </button>
+                ))}
+              </div>
+
+              {/* Custom Amount Input */}
+              <div className="space-y-1.5">
+                <label htmlFor="custom-amt" className="text-xs font-bold uppercase tracking-wider text-gray-700">
+                  Or enter custom amount (₹)
+                </label>
+                <div className="relative">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-lg">₹</span>
+                  <input
+                    type="number"
+                    id="custom-amt"
+                    placeholder="Enter any amount"
+                    min="1"
+                    value={customAmount}
+                    onChange={(e) => setCustomAmount(e.target.value)}
+                    className="w-full pl-10 pr-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl text-base font-bold focus:outline-none focus:bg-white focus:border-orange-500 transition-all"
+                  />
+                </div>
+              </div>
+
+              {/* Impact Preview Box */}
+              <div className="p-5 rounded-2xl bg-gradient-to-r from-teal-900 to-[#042F2E] text-white flex items-center gap-4 shadow-md">
+                <div className="w-12 h-12 rounded-xl bg-orange-500 flex items-center justify-center text-2xl flex-shrink-0">
+                  ✨
+                </div>
+                <div>
+                  <h5 className="text-xs font-bold uppercase tracking-widest text-orange-300">Your Direct Impact</h5>
+                  <p className="text-sm sm:text-base font-medium text-teal-100 mt-0.5">
+                    {getImpactMessage(finalAmount)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="border-t border-gray-100 pt-6 space-y-6">
+                <h4 className="text-lg font-bold text-[#042F2E]">Donor Information</h4>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <div className="space-y-1.5">
+                    <label htmlFor="don-fn" className="text-xs font-bold uppercase tracking-wider text-gray-700">First Name *</label>
+                    <input
+                      type="text" id="don-fn" required placeholder="First name"
+                      value={formData.firstName} onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:bg-white focus:border-orange-500"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label htmlFor="don-ln" className="text-xs font-bold uppercase tracking-wider text-gray-700">Last Name *</label>
+                    <input
+                      type="text" id="don-ln" required placeholder="Last name"
+                      value={formData.lastName} onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:bg-white focus:border-orange-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <div className="space-y-1.5">
+                    <label htmlFor="don-email" className="text-xs font-bold uppercase tracking-wider text-gray-700">Email Address *</label>
+                    <input
+                      type="email" id="don-email" required placeholder="donor@example.com"
+                      value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:bg-white focus:border-orange-500"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label htmlFor="don-phone" className="text-xs font-bold uppercase tracking-wider text-gray-700">Phone Number (Optional)</label>
+                    <input
+                      type="tel" id="don-phone" placeholder="+91 XXXXX XXXXX"
+                      value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:bg-white focus:border-orange-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="don-prog" className="text-xs font-bold uppercase tracking-wider text-gray-700">Designate Contribution (Optional)</label>
+                  <select
+                    id="don-prog"
+                    value={formData.program} onChange={(e) => setFormData({ ...formData, program: e.target.value })}
+                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:bg-white focus:border-orange-500"
+                  >
+                    <option value="">General Fund — Where Most Needed</option>
+                    {programs.map((p) => (
+                      <option key={p.id} value={p.slug}>{p.icon} {p.title}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="don-msg" className="text-xs font-bold uppercase tracking-wider text-gray-700">Message of Support (Optional)</label>
+                  <textarea
+                    id="don-msg" rows={2} placeholder="Leave an inspiring note..."
+                    value={formData.message} onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:bg-white focus:border-orange-500 resize-none"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-black py-4 rounded-xl shadow-xl shadow-orange-500/30 transition-all text-base sm:text-lg uppercase tracking-wider disabled:opacity-50"
+              >
+                {loading
+                  ? '⏳ Processing...'
+                  : `❤️ Donate ₹${finalAmount.toLocaleString()} ${frequency !== 'one-time' ? `/ ${frequency}` : ''}`}
+              </button>
+
+              {status && (
+                <div
+                  className={`p-4 rounded-xl text-sm font-medium ${
+                    status.type === 'success' ? 'bg-teal-50 text-teal-900 border border-teal-200' : 'bg-red-50 text-red-900 border border-red-200'
+                  }`}
+                >
+                  {status.message}
+                </div>
+              )}
+            </form>
+          </ScrollReveal>
+
+          {/* Right Column: Trust Badges & Why Donate */}
+          <div className="lg:col-span-5 space-y-8">
+            <ScrollReveal delay={1}>
+              <div className="bg-gradient-to-b from-white to-orange-50/40 border border-orange-100 rounded-3xl p-8 shadow-lg space-y-6">
+                <h3 className="text-2xl font-black text-[#042F2E]">Why Donate to Ashamei?</h3>
+                <div className="space-y-4">
+                  {[
+                    '100% Tax Exemption under Section 80G',
+                    'Direct Grassroots Allocation without middlemen',
+                    'Audited Annual Utilization Summary sent to donors',
+                    'Transparent Project-wise Accounting',
+                    'Section 8 Certified Non-Profit Governance',
+                  ].map((reason, idx) => (
+                    <div key={idx} className="flex items-center gap-3">
+                      <div className="w-6 h-6 rounded-full bg-orange-500 text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
+                        ✓
+                      </div>
+                      <span className="text-sm font-medium text-gray-700">{reason}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </ScrollReveal>
+
+            <ScrollReveal delay={2}>
+              <div className="bg-[#042F2E] text-white rounded-3xl p-8 shadow-xl space-y-4">
+                <h4 className="text-lg font-bold text-orange-400 uppercase tracking-wider">
+                  Verified & Secure
+                </h4>
+                <div className="grid grid-cols-2 gap-3 pt-2">
+                  <div className="p-3 bg-white/10 rounded-xl text-center text-xs font-semibold">🔒 256-bit SSL</div>
+                  <div className="p-3 bg-white/10 rounded-xl text-center text-xs font-semibold">✅ 80G Compliant</div>
+                  <div className="p-3 bg-white/10 rounded-xl text-center text-xs font-semibold">🏛️ CSR Certified</div>
+                  <div className="p-3 bg-white/10 rounded-xl text-center text-xs font-semibold">📊 Audited Yearly</div>
+                </div>
+              </div>
+            </ScrollReveal>
+
+            <ScrollReveal delay={3}>
+              <div className="bg-white rounded-3xl border border-gray-100 p-8 shadow-md space-y-2">
+                <h4 className="text-lg font-bold text-[#042F2E]">Need Assistance?</h4>
+                <p className="text-sm text-gray-600">
+                  For wire transfers, CSR checks, or receipt queries, contact our finance desk at{' '}
+                  <span className="text-orange-600 font-bold">donate@ashamei.org</span> or call{' '}
+                  <span className="text-[#042F2E] font-bold">+91 11 XXXX XXXX</span>.
+                </p>
+              </div>
+            </ScrollReveal>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+};
+
+export default Donate;
