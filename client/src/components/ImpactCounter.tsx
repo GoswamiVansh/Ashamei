@@ -51,26 +51,26 @@ const ImpactCounter = () => {
 
   return (
     <section ref={sectionRef} className="relative z-20 -mt-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
-      <div className="bg-white rounded-3xl shadow-2xl border border-orange-100/80 p-6 md:py-8 md:px-12">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-4 divide-y md:divide-y-0 md:divide-x divide-gray-100">
+      <div className="bg-white rounded-3xl shadow-2xl border border-orange-100/80 p-4 sm:p-6 md:py-8 md:px-12">
+        <div className="grid grid-cols-3 gap-2 sm:gap-4 md:gap-8 divide-x divide-gray-100">
           {stats.map((stat, index) => (
             <div
               key={index}
-              className={`flex items-center justify-center gap-5 pt-6 md:pt-0 ${
+              className={`flex flex-col md:flex-row items-center justify-center gap-2 sm:gap-3 md:gap-5 px-2 sm:px-4 md:px-0 text-center md:text-left ${
                 index > 0 ? 'md:pl-8' : ''
               }`}
             >
               {/* Icon in light orange circle */}
-              <div className="w-16 h-16 rounded-2xl bg-orange-50 border border-orange-100 flex items-center justify-center flex-shrink-0 shadow-inner">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 md:w-16 md:h-16 rounded-xl md:rounded-2xl bg-orange-50 border border-orange-100 flex items-center justify-center flex-shrink-0 shadow-inner">
                 {stat.icon}
               </div>
 
               {/* Text & Counter */}
               <div>
-                <div className="text-3xl md:text-4xl font-black text-gray-900 tracking-tight">
+                <div className="text-xl sm:text-2xl md:text-4xl font-black text-gray-900 tracking-tight leading-none">
                   {isVisible ? stat.value : '0'}
                 </div>
-                <div className="text-sm font-semibold text-gray-500 mt-0.5">
+                <div className="text-[10px] sm:text-xs md:text-sm font-semibold text-gray-500 mt-1 leading-tight">
                   {stat.label}
                 </div>
               </div>
