@@ -7,7 +7,8 @@ import 'swiper/css';
 interface ReelData {
   _id: string;
   thumbnailUrl: string;
-  videoUrl?: string; // Optional local/sample mp4 video, NO youtube links
+  videoUrl?: string; // Optional local/sample mp4 video
+  externalLink?: string; // Optional external link to Instagram/YouTube
   title?: string;
   category?: string;
   location?: string;
@@ -64,13 +65,14 @@ const sampleReels: ReelData[] = [
 interface VideoCardProps {
   thumbnailUrl: string;
   videoUrl?: string;
+  externalLink?: string;
   title?: string;
   category?: string;
   location?: string;
   onClick?: () => void;
 }
 
-const VideoCard: React.FC<VideoCardProps> = memo(({ thumbnailUrl, videoUrl, title, category, location, onClick }) => {
+const VideoCard: React.FC<VideoCardProps> = memo(({ thumbnailUrl, videoUrl, externalLink, title, category, location, onClick }) => {
   return (
     <div
       onClick={onClick}
@@ -83,14 +85,14 @@ const VideoCard: React.FC<VideoCardProps> = memo(({ thumbnailUrl, videoUrl, titl
       {/* Video or Thumbnail */}
       {videoUrl ? (
         <video
-          src={videoUrl}
+          src={videoUrl.startsWith('http') ? videoUrl : `http://localhost:5000${videoUrl}`}
           muted
           autoPlay
           loop
           playsInline
           crossOrigin="anonymous"
           preload="metadata"
-          poster={thumbnailUrl}
+          poster={thumbnailUrl?.startsWith('http') ? thumbnailUrl : `http://localhost:5000${thumbnailUrl}`}
           style={{
             width: "100%",
             height: "100%",
@@ -101,7 +103,7 @@ const VideoCard: React.FC<VideoCardProps> = memo(({ thumbnailUrl, videoUrl, titl
         />
       ) : (
         <img
-          src={thumbnailUrl}
+          src={thumbnailUrl?.startsWith('http') ? thumbnailUrl : `http://localhost:5000${thumbnailUrl}`}
           alt={title || "Reel"}
           loading="lazy"
           style={{
@@ -389,8 +391,8 @@ const ReelsModal: React.FC<ReelsModalProps> = ({ videos, startIndex, onClose }) 
             {video.videoUrl ? (
               <video
                 ref={(el) => { videoRefs.current[idx] = el; }}
-                src={video.videoUrl}
-                poster={video.thumbnailUrl}
+                src={video.videoUrl.startsWith('http') ? video.videoUrl : `http://localhost:5000${video.videoUrl}`}
+                poster={video.thumbnailUrl?.startsWith('http') ? video.thumbnailUrl : `http://localhost:5000${video.thumbnailUrl}`}
                 loop
                 playsInline
                 muted={isMuted}
@@ -410,7 +412,7 @@ const ReelsModal: React.FC<ReelsModalProps> = ({ videos, startIndex, onClose }) 
                 style={{
                   width: '100%',
                   height: '100%',
-                  backgroundImage: `url(${video.thumbnailUrl})`,
+                  backgroundImage: `url(${video.thumbnailUrl?.startsWith('http') ? video.thumbnailUrl : `http://localhost:5000${video.thumbnailUrl}`})`,
                   backgroundSize: 'cover',
                   backgroundPosition: 'center',
                   display: 'flex',
@@ -447,6 +449,78 @@ const ReelsModal: React.FC<ReelsModalProps> = ({ videos, startIndex, onClose }) 
                     {video.title}
                   </h3>
                 </div>
+              </div>
+            )}
+
+            {/* Gradient overlay and Metadata for Video */}
+            {video.videoUrl && (
+              <div style={{
+                position: 'absolute',
+                bottom: '32px',
+                left: '24px',
+                right: '24px',
+                zIndex: 20,
+              }}>
+                <div style={{ position: 'relative' }}>
+                  {video.category && (
+                    <span style={{ display: 'inline-block', background: 'rgba(249, 115, 22, 0.9)', color: 'white', padding: '4px 12px', borderRadius: '20px', fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', marginBottom: '8px' }}>
+                      {video.category}
+                    </span>
+                  )}
+                  {video.location && (
+                    <p style={{ color: '#5eead4', fontSize: '13px', fontWeight: 700, marginBottom: '6px' }}>
+                      📍 {video.location}
+                    </p>
+                  )}
+                  <h3 style={{ color: 'white', fontSize: '20px', fontWeight: 800, lineHeight: 1.3, textShadow: '0 2px 8px rgba(0,0,0,0.8)' }}>
+                    {video.title}
+                  </h3>
+                  {video.externalLink && (
+                    <a
+                      href={video.externalLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        display: 'inline-block',
+                        marginTop: '12px',
+                        background: 'white',
+                        color: 'black',
+                        padding: '8px 16px',
+                        borderRadius: '24px',
+                        fontSize: '13px',
+                        fontWeight: 'bold',
+                        textDecoration: 'none'
+                      }}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      Watch on Platform ↗
+                    </a>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* If NO video but HAS external link, add button to the thumbnail view too */}
+            {!video.videoUrl && video.externalLink && (
+              <div style={{ position: 'absolute', bottom: '32px', right: '24px', zIndex: 20 }}>
+                <a
+                  href={video.externalLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    display: 'inline-block',
+                    background: 'white',
+                    color: 'black',
+                    padding: '8px 16px',
+                    borderRadius: '24px',
+                    fontSize: '13px',
+                    fontWeight: 'bold',
+                    textDecoration: 'none'
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  Watch on Platform ↗
+                </a>
               </div>
             )}
 
@@ -540,7 +614,19 @@ const ReelsModal: React.FC<ReelsModalProps> = ({ videos, startIndex, onClose }) 
 const InitiativeReels: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalStartIndex, setModalStartIndex] = useState(0);
+  const [reels, setReels] = useState<ReelData[]>(sampleReels);
   const swiperRef = useRef<SwiperType | null>(null);
+
+  useEffect(() => {
+    fetch('http://localhost:5000/api/admin/reels')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.data && data.data.length > 0) {
+          setReels(data.data);
+        }
+      })
+      .catch((err) => console.error('Failed to fetch reels:', err));
+  }, []);
 
   const handleCardClick = useCallback((idx: number) => {
     if (!swiperRef.current) return;
@@ -556,9 +642,9 @@ const InitiativeReels: React.FC = () => {
   }, []);
 
   // Duplicate videos to prevent Swiper loop warnings if there are too few slides
-  let displayVideos = [...sampleReels];
+  let displayVideos = [...reels];
   while (displayVideos.length > 0 && displayVideos.length < 15) {
-    displayVideos = [...displayVideos, ...sampleReels];
+    displayVideos = [...displayVideos, ...reels];
   }
 
   return (
@@ -648,10 +734,11 @@ const InitiativeReels: React.FC = () => {
                 <VideoCard
                   thumbnailUrl={video.thumbnailUrl}
                   videoUrl={video.videoUrl}
+                  externalLink={video.externalLink}
                   title={video.title}
                   category={video.category}
                   location={video.location}
-                  onClick={() => handleCardClick(idx % sampleReels.length)}
+                  onClick={() => handleCardClick(idx % reels.length)}
                 />
               </SwiperSlide>
             ))}
@@ -700,7 +787,7 @@ const InitiativeReels: React.FC = () => {
       {/* Reels Modal (Detailed full-screen view) */}
       {modalOpen && (
         <ReelsModal
-          videos={sampleReels}
+          videos={reels}
           startIndex={modalStartIndex}
           onClose={() => setModalOpen(false)}
         />

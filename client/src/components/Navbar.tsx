@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { programs } from '../utils/data';
+import { useUser } from '../context/userContext';
+import { User, LogOut } from 'lucide-react';
 
 const resourceItems = [
   { path: '/media', title: 'Media & News', desc: 'Press releases, photo documentation & coverage', code: 'PR' },
@@ -8,7 +10,6 @@ const resourceItems = [
   { path: '/financials', title: 'Financial Disclosures', desc: 'Audited accounts & budget allocation', code: 'FN' },
   { path: '/annual-reports', title: 'Annual Reports', desc: 'Full-year impact reports & quarterly updates', code: 'AR' },
   { path: '/policies', title: 'Policies & Governance', desc: 'Safeguarding, MoA, CSR framework, FCRA', code: 'PL' },
-  { path: '/blogs', title: 'Field Stories & Blog', desc: 'In-depth articles, dispatches & perspectives', code: 'BL' },
 ];
 
 const Navbar = () => {
@@ -17,6 +18,9 @@ const Navbar = () => {
   const [activitiesDropdown, setActivitiesDropdown] = useState(false);
   const [resourcesDropdown, setResourcesDropdown] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user, logout } = useUser();
+  const [profileDropdown, setProfileDropdown] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 30);
@@ -98,7 +102,7 @@ const Navbar = () => {
                   {programs.map((prog) => (
                     <Link
                       key={prog.id}
-                      to={`/programs#${prog.slug}`}
+                      to={`/programs/${prog.slug}`}
                       className="flex items-start gap-3.5 p-3 rounded-xl hover:bg-teal-900/80 hover:translate-x-1 transition-all group border border-transparent hover:border-teal-700/60"
                       onClick={() => setActivitiesDropdown(false)}
                     >
@@ -140,7 +144,7 @@ const Navbar = () => {
           >
             <button
               onClick={() => setResourcesDropdown(!resourcesDropdown)}
-              className={`flex items-center gap-1.5 hover:text-orange-400 transition-colors py-2 ${['/media', '/awards', '/financials', '/annual-reports', '/policies', '/blogs'].includes(location.pathname)
+              className={`flex items-center gap-1.5 hover:text-orange-400 transition-colors py-2 ${['/media', '/awards', '/financials', '/annual-reports', '/policies'].includes(location.pathname)
                 ? 'text-orange-400 font-semibold'
                 : ''
                 }`}
@@ -190,6 +194,13 @@ const Navbar = () => {
           </div>
 
           <Link
+            to="/blogs"
+            className={`hover:text-orange-400 transition-colors ${location.pathname === '/blogs' ? 'text-orange-400 font-semibold' : ''
+              }`}
+          >
+            Blog
+          </Link>
+          <Link
             to="/get-involved"
             className={`hover:text-orange-400 transition-colors ${location.pathname === '/get-involved' ? 'text-orange-400 font-semibold' : ''
               }`}
@@ -205,8 +216,65 @@ const Navbar = () => {
           </Link>
         </nav>
 
-        {/* Donate Button */}
+        {/* Actions (Login / Donate) */}
         <div className="hidden md:flex items-center gap-4">
+          {user ? (
+            <div 
+              className="relative"
+              onMouseEnter={() => setProfileDropdown(true)}
+              onMouseLeave={() => setProfileDropdown(false)}
+            >
+              <button className="flex items-center gap-2 text-white hover:text-orange-400 transition-colors py-2 font-medium">
+                <div className="w-8 h-8 rounded-full bg-teal-800 flex items-center justify-center border border-teal-700 shadow-sm text-sm overflow-hidden">
+                  {user.picture ? (
+                    <img src={user.picture} alt={user.fullname} className="w-full h-full object-cover" />
+                  ) : (
+                    <User className="w-4 h-4 text-orange-400" />
+                  )}
+                </div>
+                <span className="max-w-[100px] truncate">{user.fullname}</span>
+              </button>
+              
+              {profileDropdown && (
+                <div className="absolute top-full right-0 w-48 pt-2 animate-fade-in z-50">
+                  <div className="bg-[#042F2E]/95 backdrop-blur-xl rounded-xl shadow-2xl border border-teal-700/60 p-2 flex flex-col gap-1">
+                    {user.role === 'admin' && (
+                      <Link 
+                        to="/admin" 
+                        className="px-4 py-2 text-sm text-white hover:bg-teal-900/80 hover:text-orange-400 rounded-lg transition-colors flex items-center gap-2"
+                        onClick={() => setProfileDropdown(false)}
+                      >
+                        Dashboard
+                      </Link>
+                    )}
+                    <Link 
+                      to="/myblogs" 
+                      className="px-4 py-2 text-sm text-white hover:bg-teal-900/80 hover:text-orange-400 rounded-lg transition-colors flex items-center gap-2"
+                      onClick={() => setProfileDropdown(false)}
+                    >
+                      My Blogs
+                    </Link>
+                    <div className="h-px bg-teal-800/60 my-1"></div>
+                    <button 
+                      onClick={() => { setProfileDropdown(false); logout(); }}
+                      className="px-4 py-2 text-sm text-red-400 hover:bg-teal-900/80 rounded-lg transition-colors flex items-center gap-2 w-full text-left"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      Sign Out
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <Link
+              to="/login"
+              className="text-white hover:text-orange-400 font-medium text-sm transition-colors mr-2"
+            >
+              Sign In
+            </Link>
+          )}
+
           <Link
             to="/donate"
             className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold px-6 py-2.5 rounded-xl shadow-lg shadow-orange-500/25 hover:shadow-orange-500/40 hover:-translate-y-0.5 active:translate-y-0 transition-all text-sm tracking-wide flex items-center gap-2"
@@ -257,7 +325,7 @@ const Navbar = () => {
               {programs.map((prog) => (
                 <Link
                   key={prog.id}
-                  to={`/programs#${prog.slug}`}
+                  to={`/programs/${prog.slug}`}
                   className="flex items-center gap-2.5 text-gray-200 text-sm py-2 hover:text-orange-400"
                   onClick={() => setMobileOpen(false)}
                 >
@@ -287,6 +355,13 @@ const Navbar = () => {
               ))}
             </div>
           </div>
+          <Link
+            to="/blogs"
+            className="block text-white font-medium py-2 px-3 rounded-lg hover:bg-teal-900/50"
+            onClick={() => setMobileOpen(false)}
+          >
+            Blog
+          </Link>
           <Link
             to="/get-involved"
             className="block text-white font-medium py-2 px-3 rounded-lg hover:bg-teal-900/50"

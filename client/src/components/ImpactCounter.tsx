@@ -56,9 +56,8 @@ const ImpactCounter = () => {
           {stats.map((stat, index) => (
             <div
               key={index}
-              className={`flex flex-col md:flex-row items-center justify-center gap-2 sm:gap-3 md:gap-5 px-2 sm:px-4 md:px-0 text-center md:text-left ${
-                index > 0 ? 'md:pl-8' : ''
-              }`}
+              className={`flex flex-col md:flex-row items-center justify-center gap-2 sm:gap-3 md:gap-5 px-2 sm:px-4 md:px-0 text-center md:text-left ${index > 0 ? 'md:pl-8' : ''
+                }`}
             >
               {/* Icon in light orange circle */}
               <div className="w-10 h-10 sm:w-12 sm:h-12 md:w-16 md:h-16 rounded-xl md:rounded-2xl bg-orange-50 border border-orange-100 flex items-center justify-center flex-shrink-0 shadow-inner">

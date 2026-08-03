@@ -46,8 +46,8 @@ const AnimatedStatItem = ({
   const displayValue = formatAsK && count >= 10000
     ? '10k' + suffix
     : formatAsK && count > 0
-    ? `${Math.floor(count).toLocaleString()}` + suffix
-    : `${count}` + suffix;
+      ? `${Math.floor(count).toLocaleString()}` + suffix
+      : `${count}` + suffix;
 
   return (
     <div className="px-2.5 py-3.5 sm:px-5 sm:py-5 xl:py-6 hover:bg-white/[0.04] transition-colors duration-300 flex flex-col justify-center text-center lg:text-left">
@@ -82,7 +82,7 @@ const Hero = () => {
 
       {/* Main Content Area */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full flex flex-col lg:flex-row items-center justify-between">
-        
+
         {/* Left Column: Title, Subtitle, Quick Facts & Buttons */}
         <motion.div
           initial={{ opacity: 0, x: -30 }}
@@ -96,11 +96,12 @@ const Hero = () => {
               Direct Community Interventions Across <span className="text-orange-400">India.</span>
             </h1>
             <p className="text-base sm:text-xl md:text-2xl text-teal-100/90 font-normal leading-relaxed max-w-2xl">
-              We operate field clinics, rural learning centers, and revolving micro-grants in 35+ districts. Built for sustainable self-reliance with zero middlemen.
+              {/* We operate field clinics, rural learning centers, and revolving micro-grants in 35+ districts. Built for sustainable self-reliance with zero middlemen. */}
             </p>
           </div>
 
           {/* Key Quick Facts Bar */}
+          {/*
           <div className="grid grid-cols-3 gap-2 sm:gap-4 pt-2 max-w-xl pb-2 border-y border-white/15 py-3.5 sm:py-4 text-center sm:text-left">
             <div>
               <div className="text-xl sm:text-3xl font-black text-orange-400">50+</div>
@@ -115,6 +116,7 @@ const Hero = () => {
               <div className="text-[11px] sm:text-xs text-teal-200 font-medium leading-tight">Direct Allocation</div>
             </div>
           </div>
+          */}
 
           {/* Action Buttons */}
           <div className="pt-2 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3.5 sm:gap-4 w-full sm:w-auto">
@@ -144,6 +146,7 @@ const Hero = () => {
         </motion.div>
 
         {/* Mobile/Tablet Horizontal Stats Bar (Displayed horizontally right below buttons on mobile) */}
+        {/*
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -173,9 +176,11 @@ const Hero = () => {
             delay={400}
           />
         </motion.div>
+        */}
       </div>
 
       {/* Desktop Flush-Right Corner Stats Panel (Attached directly to right edge, half-width) */}
+      {/*
       <motion.div
         initial={{ opacity: 0, x: 40 }}
         animate={{ opacity: 1, x: 0 }}
@@ -205,6 +210,7 @@ const Hero = () => {
           delay={400}
         />
       </motion.div>
+      */}
     </section>
   );
 };

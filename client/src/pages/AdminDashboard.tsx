@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
+import AdminBlogs from '../components/Blog/AdminBlogs';
+import { useUser } from '../context/userContext';
 
 // API Base URL
 const API_BASE_URL = 'http://localhost:5000/api/admin';
@@ -12,6 +15,7 @@ interface ReelItem {
   location: string;
   thumbnailUrl: string;
   videoUrl?: string;
+  externalLink?: string;
   views?: string;
   createdAt?: string;
 }
@@ -38,6 +42,20 @@ interface ReviewItem {
   comment: string;
   rating: number;
   avatarUrl?: string;
+  createdAt?: string;
+}
+
+interface BlogItem {
+  _id?: string;
+  slug: string;
+  title: string;
+  author: { fullname: string };
+  date: string;
+  category: string;
+  readTime: string;
+  image: string;
+  excerpt: string;
+  tags: string[];
   createdAt?: string;
 }
 
@@ -125,18 +143,40 @@ const initialReviews: ReviewItem[] = [
 ];
 
 const AdminDashboard: React.FC = () => {
-  // Authentication State
-  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
-    return sessionStorage.getItem('ashamei_admin_auth') === 'true';
-  });
+  const navigate = useNavigate();
+  const { user, isLoading: userLoading } = useUser();
+  
+  // Bypass manual login by defaulting to true, since route protection handles it
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(true);
+  
   const [loginEmail, setLoginEmail] = useState('admin@ashamei.org');
   const [loginPassword, setLoginPassword] = useState('Ashamei@2026');
   const [loginError, setLoginError] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<'reels' | 'resources' | 'reviews'>('reels');
+  const [activeTab, setActiveTab] = useState<'reels' | 'resources' | 'reviews' | 'blogs'>('reels');
   const [reels, setReels] = useState<ReelItem[]>(initialReels);
   const [resources, setResources] = useState<ResourceItem[]>(initialResources);
   const [reviews, setReviews] = useState<ReviewItem[]>(initialReviews);
+
+  useEffect(() => {
+    if (!userLoading) {
+      if (!user) {
+        navigate('/login');
+      } else if (user.role !== 'admin') {
+        navigate('/');
+      }
+    }
+  }, [user, userLoading, navigate]);
+
+  if (userLoading || !user || user.role !== 'admin') {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-orange-500"></div>
+      </div>
+    );
+  }
+
+  const [blogs, setBlogs] = useState<BlogItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -154,6 +194,9 @@ const AdminDashboard: React.FC = () => {
     videoUrl: '',
     views: '10K views',
   });
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
+  const [videoLink, setVideoLink] = useState('');
 
   const [resourceForm, setResourceForm] = useState<ResourceItem>({
     title: '',
@@ -176,27 +219,45 @@ const AdminDashboard: React.FC = () => {
     avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
   });
 
+  const [blogForm, setBlogForm] = useState<BlogItem>({
+    slug: '',
+    title: '',
+    author: { fullname: '' },
+    date: '',
+    category: 'Healthcare',
+    readTime: '5 min read',
+    image: '',
+    excerpt: '',
+    tags: [],
+  });
+  const [blogImageFile, setBlogImageFile] = useState<File | null>(null);
+
   // Fetch Data from Backend API on mount
   useEffect(() => {
     const fetchAll = async () => {
       try {
-        const [reelsRes, resRes, revRes] = await Promise.all([
-          fetch(`${API_BASE_URL}/reels`).catch(() => null),
-          fetch(`${API_BASE_URL}/resources`).catch(() => null),
-          fetch(`${API_BASE_URL}/reviews`).catch(() => null),
+        const [reelsRes, resRes, revRes, blogRes] = await Promise.all([
+          fetch(`${API_BASE_URL}/reels`, { credentials: 'include' }).catch(() => null),
+          fetch(`${API_BASE_URL}/resources`, { credentials: 'include' }).catch(() => null),
+          fetch(`${API_BASE_URL}/reviews`, { credentials: 'include' }).catch(() => null),
+          fetch(`${API_BASE_URL}/blogs`, { credentials: 'include' }).catch(() => null),
         ]);
 
         if (reelsRes && reelsRes.ok) {
           const data = await reelsRes.json();
-          if (data.data && data.data.length > 0) setReels(data.data);
+          if (data.data) setReels(data.data);
         }
         if (resRes && resRes.ok) {
           const data = await resRes.json();
-          if (data.data && data.data.length > 0) setResources(data.data);
+          if (data.data) setResources(data.data);
         }
         if (revRes && revRes.ok) {
           const data = await revRes.json();
-          if (data.data && data.data.length > 0) setReviews(data.data);
+          if (data.data) setReviews(data.data);
+        }
+        if (blogRes && blogRes.ok) {
+          const data = await blogRes.json();
+          if (data.data) setBlogs(data.data);
         }
       } catch (e) {
         console.log('Using fallback in-memory admin data');
@@ -228,6 +289,7 @@ const AdminDashboard: React.FC = () => {
   const handleLogout = () => {
     sessionStorage.removeItem('ashamei_admin_auth');
     setIsLoggedIn(false);
+    navigate('/');
   };
 
   /* ------------------------------------------------------------------------ */
@@ -237,9 +299,15 @@ const AdminDashboard: React.FC = () => {
     setModalMode('create');
     setEditingId(null);
     if (activeTab === 'reels') {
-      setReelForm({ title: '', category: 'Healthcare', location: 'India', thumbnailUrl: 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=600&q=80', videoUrl: '', views: '10K views' });
+      setReelForm({ title: '', category: 'Healthcare', location: 'India', thumbnailUrl: '', videoUrl: '', views: '10K views' });
+      setVideoFile(null);
+      setThumbnailFile(null);
+      setVideoLink('');
     } else if (activeTab === 'resources') {
       setResourceForm({ title: '', resourceType: 'media', dateOrYear: '2025', summaryOrDescription: '', categoryOrTier: 'General', outletOrSource: 'Ashamei Foundation', externalUrl: '', fileUrl: '' });
+    } else if (activeTab === 'blogs') {
+      setBlogForm({ slug: '', title: '', author: { fullname: '' }, date: '', category: 'Healthcare', readTime: '5 min read', image: '', excerpt: '', tags: [] });
+      setBlogImageFile(null);
     } else {
       setReviewForm({ name: '', role: 'Community Partner', organization: 'Village Panchayat', location: 'India', comment: '', rating: 5, avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80' });
     }
@@ -251,8 +319,14 @@ const AdminDashboard: React.FC = () => {
     setEditingId(item._id);
     if (activeTab === 'reels') {
       setReelForm(item);
+      setVideoFile(null);
+      setThumbnailFile(null);
+      setVideoLink(item.externalLink || '');
     } else if (activeTab === 'resources') {
       setResourceForm(item);
+    } else if (activeTab === 'blogs') {
+      setBlogForm(item);
+      setBlogImageFile(null);
     } else {
       setReviewForm(item);
     }
@@ -262,20 +336,55 @@ const AdminDashboard: React.FC = () => {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     const endpoint = `${API_BASE_URL}/${activeTab}`;
-    const payload = activeTab === 'reels' ? reelForm : activeTab === 'resources' ? resourceForm : reviewForm;
+    const payload = activeTab === 'reels' ? reelForm : activeTab === 'resources' ? resourceForm : activeTab === 'blogs' ? blogForm : reviewForm;
 
     try {
       if (modalMode === 'create') {
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
+        let res;
+        if (activeTab === 'reels') {
+          const formData = new FormData();
+          formData.append('title', reelForm.title);
+          formData.append('category', reelForm.category);
+          formData.append('location', reelForm.location);
+          formData.append('views', reelForm.views || '10K views');
+          if (videoLink) formData.append('videoLink', videoLink);
+          if (videoFile) formData.append('videoFile', videoFile);
+          if (thumbnailFile) formData.append('thumbnailFile', thumbnailFile);
+
+          res = await fetch(endpoint, {
+            method: 'POST',
+            body: formData,
+          });
+        } else if (activeTab === 'blogs') {
+          const formData = new FormData();
+          formData.append('slug', blogForm.slug || blogForm.title.toLowerCase().replace(/ /g, '-').replace(/[^\w-]+/g, ''));
+          formData.append('title', blogForm.title);
+          formData.append('author', blogForm.author);
+          formData.append('date', blogForm.date || new Date().toLocaleDateString());
+          formData.append('category', blogForm.category);
+          formData.append('readTime', blogForm.readTime);
+          formData.append('excerpt', blogForm.excerpt);
+          formData.append('tags', JSON.stringify(blogForm.tags));
+          if (blogImageFile) formData.append('imageFile', blogImageFile);
+          
+          res = await fetch(endpoint, {
+            method: 'POST',
+            body: formData,
+          });
+        } else {
+          res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+        }
+        
         if (res.ok) {
           const { data } = await res.json();
           if (activeTab === 'reels') setReels(prev => [data, ...prev]);
           if (activeTab === 'resources') setResources(prev => [data, ...prev]);
           if (activeTab === 'reviews') setReviews(prev => [data, ...prev]);
+          if (activeTab === 'blogs') setBlogs(prev => [data, ...prev]);
           showToast(`✅ New ${activeTab.slice(0, -1)} added successfully!`);
         } else {
           // Fallback if local API offline
@@ -283,18 +392,65 @@ const AdminDashboard: React.FC = () => {
           if (activeTab === 'reels') setReels(prev => [fakeItem as ReelItem, ...prev]);
           if (activeTab === 'resources') setResources(prev => [fakeItem as ResourceItem, ...prev]);
           if (activeTab === 'reviews') setReviews(prev => [fakeItem as ReviewItem, ...prev]);
+          if (activeTab === 'blogs') setBlogs(prev => [fakeItem as BlogItem, ...prev]);
           showToast(`✅ New ${activeTab.slice(0, -1)} saved!`);
         }
       } else if (modalMode === 'edit' && editingId) {
-        const res = await fetch(`${endpoint}/${editingId}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
+        let res;
+        if (activeTab === 'reels') {
+          const formData = new FormData();
+          formData.append('title', reelForm.title);
+          formData.append('category', reelForm.category);
+          formData.append('location', reelForm.location);
+          formData.append('views', reelForm.views || '10K views');
+          if (videoLink) formData.append('videoLink', videoLink);
+          if (videoFile) formData.append('videoFile', videoFile);
+          if (thumbnailFile) formData.append('thumbnailFile', thumbnailFile);
+          if (reelForm.thumbnailUrl) formData.append('thumbnailUrl', reelForm.thumbnailUrl);
+          if (reelForm.videoUrl) formData.append('videoUrl', reelForm.videoUrl);
+
+          res = await fetch(`${endpoint}/${editingId}`, {
+            method: 'PUT',
+            body: formData,
+          });
+        } else if (activeTab === 'blogs') {
+          const formData = new FormData();
+          formData.append('slug', blogForm.slug || blogForm.title.toLowerCase().replace(/ /g, '-').replace(/[^\w-]+/g, ''));
+          formData.append('title', blogForm.title);
+          formData.append('author', blogForm.author);
+          formData.append('date', blogForm.date || new Date().toLocaleDateString());
+          formData.append('category', blogForm.category);
+          formData.append('readTime', blogForm.readTime);
+          formData.append('excerpt', blogForm.excerpt);
+          formData.append('tags', JSON.stringify(blogForm.tags));
+          if (blogImageFile) formData.append('imageFile', blogImageFile);
+          
+          res = await fetch(`${endpoint}/${editingId}`, {
+            method: 'PUT',
+            body: formData,
+          });
+        } else {
+          res = await fetch(`${endpoint}/${editingId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+        }
+
         if (res.ok || true) {
-          if (activeTab === 'reels') setReels(prev => prev.map(item => item._id === editingId ? { ...item, ...payload } : item));
-          if (activeTab === 'resources') setResources(prev => prev.map(item => item._id === editingId ? { ...item, ...payload } : item));
-          if (activeTab === 'reviews') setReviews(prev => prev.map(item => item._id === editingId ? { ...item, ...payload } : item));
+          // If response is ok, use data from response instead of manually updating
+          if (res.ok) {
+            const jsonRes = await res.json();
+            if (activeTab === 'reels') setReels(prev => prev.map(item => item._id === editingId ? jsonRes.data : item));
+            if (activeTab === 'resources') setResources(prev => prev.map(item => item._id === editingId ? jsonRes.data : item));
+            if (activeTab === 'reviews') setReviews(prev => prev.map(item => item._id === editingId ? jsonRes.data : item));
+            if (activeTab === 'blogs') setBlogs(prev => prev.map(item => item._id === editingId ? jsonRes.data : item));
+          } else {
+            if (activeTab === 'reels') setReels(prev => prev.map(item => item._id === editingId ? { ...item, ...payload } : item));
+            if (activeTab === 'resources') setResources(prev => prev.map(item => item._id === editingId ? { ...item, ...payload } : item));
+            if (activeTab === 'reviews') setReviews(prev => prev.map(item => item._id === editingId ? { ...item, ...payload } : item));
+            if (activeTab === 'blogs') setBlogs(prev => prev.map(item => item._id === editingId ? { ...item, ...payload } : item));
+          }
           showToast(`✨ ${activeTab.slice(0, -1)} updated successfully!`);
         }
       }
@@ -313,6 +469,7 @@ const AdminDashboard: React.FC = () => {
     if (activeTab === 'reels') setReels(prev => prev.filter(item => item._id !== id));
     if (activeTab === 'resources') setResources(prev => prev.filter(item => item._id !== id));
     if (activeTab === 'reviews') setReviews(prev => prev.filter(item => item._id !== id));
+    if (activeTab === 'blogs') setBlogs(prev => prev.filter(item => item._id !== id));
     showToast(`🗑️ Item deleted successfully.`);
   };
 
@@ -322,6 +479,7 @@ const AdminDashboard: React.FC = () => {
   const filteredReels = reels.filter(r => r.title?.toLowerCase().includes(searchQuery.toLowerCase()) || r.category?.toLowerCase().includes(searchQuery.toLowerCase()) || r.location?.toLowerCase().includes(searchQuery.toLowerCase()));
   const filteredResources = resources.filter(r => r.title?.toLowerCase().includes(searchQuery.toLowerCase()) || r.resourceType?.toLowerCase().includes(searchQuery.toLowerCase()) || r.outletOrSource?.toLowerCase().includes(searchQuery.toLowerCase()));
   const filteredReviews = reviews.filter(r => r.name?.toLowerCase().includes(searchQuery.toLowerCase()) || r.organization?.toLowerCase().includes(searchQuery.toLowerCase()) || r.comment?.toLowerCase().includes(searchQuery.toLowerCase()));
+  const filteredBlogs = blogs.filter(b => b.title?.toLowerCase().includes(searchQuery.toLowerCase()) || b.author?.fullname?.toLowerCase().includes(searchQuery.toLowerCase()) || b.category?.toLowerCase().includes(searchQuery.toLowerCase()));
 
   // If not logged in, render Light-Theme Secure Login Screen
   if (!isLoggedIn) {
@@ -464,7 +622,7 @@ const AdminDashboard: React.FC = () => {
 
         {/* Tab Navigation & Search Toolbar */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm">
+          <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
             <button
               onClick={() => setActiveTab('reels')}
               className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${
@@ -497,6 +655,17 @@ const AdminDashboard: React.FC = () => {
             >
               <span>⭐ Reviews & Testimonials</span>
               <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${activeTab === 'reviews' ? 'bg-black/20 text-white' : 'bg-slate-100 text-slate-600'}`}>{reviews.length}</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('blogs')}
+              className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap ${
+                activeTab === 'blogs'
+                  ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              <span>📝 Blogs & Dispatches</span>
+              <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${activeTab === 'blogs' ? 'bg-black/20 text-white' : 'bg-slate-100 text-slate-600'}`}>{blogs.length}</span>
             </button>
           </div>
 
@@ -547,7 +716,7 @@ const AdminDashboard: React.FC = () => {
                   {filteredReels.map((reel) => (
                     <tr key={reel._id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="p-4 pl-6 flex items-center gap-4">
-                        <img src={reel.thumbnailUrl} alt={reel.title} className="w-14 h-20 rounded-xl object-cover border border-slate-200 flex-shrink-0 shadow-sm" />
+                        <img src={reel.thumbnailUrl?.startsWith('http') ? reel.thumbnailUrl : `http://localhost:5000${reel.thumbnailUrl}`} alt={reel.title} className="w-14 h-20 rounded-xl object-cover border border-slate-200 flex-shrink-0 shadow-sm" />
                         <div>
                           <div className="font-black text-slate-900 text-base">{reel.title}</div>
                           <div className="text-xs font-semibold text-slate-400 mt-0.5">{reel._id}</div>
@@ -714,6 +883,72 @@ const AdminDashboard: React.FC = () => {
             )}
           </div>
         )}
+
+        {/* ====================================================================
+                                   TAB 4: BLOGS
+           ==================================================================== */}
+        {activeTab === 'blogs' && (
+          <div className="bg-white border border-slate-200/90 rounded-3xl overflow-hidden shadow-xl shadow-slate-200/60">
+            <div className="p-6 border-b border-slate-200 flex items-center justify-between bg-slate-50/60">
+              <h3 className="text-lg font-black text-slate-900">📝 Field Blogs & Dispatches ({filteredBlogs.length})</h3>
+              <span className="text-xs font-bold text-slate-500 bg-white px-3 py-1 rounded-full border border-slate-200">Articles & Insights</span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-100/90 text-slate-600 text-xs font-extrabold uppercase tracking-wider border-b border-slate-200">
+                    <th className="p-4 pl-6">Title & Author</th>
+                    <th className="p-4">Category</th>
+                    <th className="p-4">Date</th>
+                    <th className="p-4">Read Time</th>
+                    <th className="p-4 text-right pr-6">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-sm">
+                  {filteredBlogs.map((blog) => (
+                    <tr key={blog._id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="p-4 pl-6 max-w-md flex items-center gap-4">
+                        {blog.image && <img src={blog.image.startsWith('http') ? blog.image : `http://localhost:5000${blog.image}`} alt={blog.title} className="w-16 h-16 rounded-xl object-cover border border-slate-200 shadow-sm flex-shrink-0" />}
+                        <div>
+                          <div className="font-black text-slate-900 text-base leading-snug mb-1">{blog.title}</div>
+                          <p className="text-xs text-slate-500 font-bold">By {blog.author?.fullname}</p>
+                        </div>
+                      </td>
+                      <td className="p-4">
+                        <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-xs font-extrabold uppercase">
+                          {blog.category}
+                        </span>
+                      </td>
+                      <td className="p-4 font-bold text-slate-700">{blog.date}</td>
+                      <td className="p-4 font-bold text-slate-700">{blog.readTime}</td>
+                      <td className="p-4 text-right pr-6 space-x-2">
+                        <button
+                          onClick={() => openEditModal(blog)}
+                          className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs transition-colors border border-slate-200"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          onClick={() => handleDelete(blog._id)}
+                          className="px-4 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-extrabold text-xs transition-colors"
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                  {filteredBlogs.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="p-12 text-center text-slate-400 font-bold">
+                        No blogs found. Click "+ Add New" to write one!
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ======================================================================
@@ -783,27 +1018,58 @@ const AdminDashboard: React.FC = () => {
                         />
                       </div>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Thumbnail URL</label>
-                        <input
-                          type="url"
-                          required
-                          value={reelForm.thumbnailUrl}
-                          onChange={(e) => setReelForm({ ...reelForm, thumbnailUrl: e.target.value })}
-                          placeholder="https://images.unsplash.com/..."
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
-                        />
+                    <div className="grid grid-cols-1 gap-4">
+                      <div className="p-4 rounded-xl border border-orange-100 bg-orange-50/50">
+                        <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Video Content</label>
+                        <p className="text-[10px] text-slate-500 mb-3">Upload a video file OR provide a YouTube/Instagram link.</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-500 mb-1">Upload MP4 File</label>
+                            <input
+                              type="file"
+                              accept="video/mp4,video/x-m4v,video/*"
+                              onChange={(e) => setVideoFile(e.target.files ? e.target.files[0] : null)}
+                              className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-orange-500"
+                            />
+                            {modalMode === 'edit' && !videoFile && reelForm.videoUrl && !reelForm.videoUrl.includes('youtube') && (
+                              <p className="text-[10px] text-green-600 font-bold mt-1">✓ Video currently uploaded</p>
+                            )}
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-500 mb-1">Or YouTube / External Link</label>
+                            <input
+                              type="url"
+                              value={videoLink}
+                              onChange={(e) => setVideoLink(e.target.value)}
+                              placeholder="https://youtube.com/..."
+                              className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-orange-500"
+                            />
+                          </div>
+                        </div>
                       </div>
-                      <div>
-                        <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Views Count</label>
-                        <input
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Thumbnail Photo (Optional)</label>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => setThumbnailFile(e.target.files ? e.target.files[0] : null)}
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-orange-500"
+                          />
+                          {modalMode === 'edit' && !thumbnailFile && reelForm.thumbnailUrl && (
+                            <p className="text-[10px] text-green-600 font-bold mt-1">✓ Thumbnail currently uploaded</p>
+                          )}
+                        </div>
+                        <div>
+                          <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Views Count</label>
+                          <input
                           type="text"
                           value={reelForm.views}
                           onChange={(e) => setReelForm({ ...reelForm, views: e.target.value })}
                           placeholder="e.g. 48.2K views"
                           className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
                         />
+                      </div>
                       </div>
                     </div>
                   </>
@@ -973,24 +1239,15 @@ const AdminDashboard: React.FC = () => {
                   </>
                 )}
 
-                <div className="flex items-center justify-end gap-3 pt-5 border-t border-slate-100">
-                  <button
-                    type="button"
-                    onClick={() => setShowModal(false)}
-                    className="px-6 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-sm transition-colors border border-slate-200"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-8 py-3 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold text-sm shadow-xl shadow-orange-500/25 transition-all"
-                  >
-                    {modalMode === 'create' ? 'Save New Item' : 'Update Item'}
-                  </button>
-                </div>
+                {/* Blog Tab Content handled separately below to avoid form nesting */}
               </form>
             </motion.div>
           </motion.div>
+        )}
+
+        {/* Render AdminBlogs outside of the edit modal/form logic since it's a full page component */}
+        {activeTab === 'blogs' && !showModal && (
+          <AdminBlogs />
         )}
       </AnimatePresence>
     </main>
@@ -998,3 +1255,4 @@ const AdminDashboard: React.FC = () => {
 };
 
 export default AdminDashboard;
+

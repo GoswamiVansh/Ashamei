@@ -6,6 +6,7 @@ import Footer from './components/Footer';
 import Home from './pages/Home';
 import About from './pages/About';
 import Programs from './pages/Programs';
+import ProgramDetail from './pages/ProgramDetail';
 import GetInvolved from './pages/GetInvolved';
 import Contact from './pages/Contact';
 import Donate from './pages/Donate';
@@ -36,6 +37,14 @@ const PageTransition = ({ children }: { children: React.ReactNode }) => (
   </motion.div>
 );
 
+import AddBlog from './pages/AddBlog';
+import MyBlogs from './pages/MyBlogs';
+import BlogDetail from './pages/BlogDetail';
+
+import Login from './pages/Login';
+import Signup from './pages/Signup';
+import { ContextProvider } from './context/userContext';
+
 const AnimatedRoutes = () => {
   const location = useLocation();
 
@@ -45,6 +54,7 @@ const AnimatedRoutes = () => {
         <Route path="/" element={<PageTransition><Home /></PageTransition>} />
         <Route path="/about" element={<PageTransition><About /></PageTransition>} />
         <Route path="/programs" element={<PageTransition><Programs /></PageTransition>} />
+        <Route path="/programs/:slug" element={<PageTransition><ProgramDetail /></PageTransition>} />
         <Route path="/get-involved" element={<PageTransition><GetInvolved /></PageTransition>} />
         <Route path="/contact" element={<PageTransition><Contact /></PageTransition>} />
         <Route path="/donate" element={<PageTransition><Donate /></PageTransition>} />
@@ -54,20 +64,28 @@ const AnimatedRoutes = () => {
         <Route path="/annual-reports" element={<PageTransition><AnnualReports /></PageTransition>} />
         <Route path="/policies" element={<PageTransition><Policies /></PageTransition>} />
         <Route path="/blogs" element={<PageTransition><Blogs /></PageTransition>} />
+        <Route path="/blogs/:slug" element={<PageTransition><BlogDetail /></PageTransition>} />
+        <Route path="/addBlog" element={<PageTransition><AddBlog /></PageTransition>} />
+        <Route path="/myblogs" element={<PageTransition><MyBlogs /></PageTransition>} />
         <Route path="/admin" element={<PageTransition><AdminDashboard /></PageTransition>} />
+        <Route path="/login" element={<PageTransition><Login /></PageTransition>} />
+        <Route path="/signup" element={<PageTransition><Signup /></PageTransition>} />
       </Routes>
     </AnimatePresence>
   );
 };
 
+
 function App() {
   return (
-    <Router>
-      <ScrollToTop />
-      <Navbar />
-      <AnimatedRoutes />
-      <Footer />
-    </Router>
+    <ContextProvider>
+      <Router>
+        <ScrollToTop />
+        <Navbar />
+        <AnimatedRoutes />
+        <Footer />
+      </Router>
+    </ContextProvider>
   );
 }
 
