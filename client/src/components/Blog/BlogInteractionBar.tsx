@@ -65,7 +65,7 @@ const BlogInteractionBar = ({
   };
 
   return (
-    <div className="w-full blog-interaction-container relative">
+    <div className="blog-interaction-container relative">
       <div className="flex items-center gap-4">
         <button
           onClick={handleLike}

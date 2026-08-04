@@ -8,7 +8,6 @@ import About from './pages/About';
 import Programs from './pages/Programs';
 import ProgramDetail from './pages/ProgramDetail';
 import GetInvolved from './pages/GetInvolved';
-import Contact from './pages/Contact';
 import Donate from './pages/Donate';
 import Media from './pages/Media';
 import Awards from './pages/Awards';
@@ -39,6 +38,7 @@ const PageTransition = ({ children }: { children: React.ReactNode }) => (
 
 import AddBlog from './pages/AddBlog';
 import MyBlogs from './pages/MyBlogs';
+import Profile from './pages/Profile';
 import BlogDetail from './pages/BlogDetail';
 
 import Login from './pages/Login';
@@ -56,7 +56,8 @@ const AnimatedRoutes = () => {
         <Route path="/programs" element={<PageTransition><Programs /></PageTransition>} />
         <Route path="/programs/:slug" element={<PageTransition><ProgramDetail /></PageTransition>} />
         <Route path="/get-involved" element={<PageTransition><GetInvolved /></PageTransition>} />
-        <Route path="/contact" element={<PageTransition><Contact /></PageTransition>} />
+        {/* Contact merged into Get Involved — this route opens its enquiry tab */}
+        <Route path="/contact" element={<PageTransition><GetInvolved /></PageTransition>} />
         <Route path="/donate" element={<PageTransition><Donate /></PageTransition>} />
         <Route path="/media" element={<PageTransition><Media /></PageTransition>} />
         <Route path="/awards" element={<PageTransition><Awards /></PageTransition>} />
@@ -67,6 +68,7 @@ const AnimatedRoutes = () => {
         <Route path="/blogs/:slug" element={<PageTransition><BlogDetail /></PageTransition>} />
         <Route path="/addBlog" element={<PageTransition><AddBlog /></PageTransition>} />
         <Route path="/myblogs" element={<PageTransition><MyBlogs /></PageTransition>} />
+        <Route path="/profile" element={<PageTransition><Profile /></PageTransition>} />
         <Route path="/admin" element={<PageTransition><AdminDashboard /></PageTransition>} />
         <Route path="/login" element={<PageTransition><Login /></PageTransition>} />
         <Route path="/signup" element={<PageTransition><Signup /></PageTransition>} />

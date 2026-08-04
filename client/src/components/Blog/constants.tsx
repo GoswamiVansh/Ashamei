@@ -1,5 +1,5 @@
 import React from "react";
-import { HeartPulse, BookOpen, HandCoins, Shield, Leaf, Users } from "lucide-react";
+import { HeartPulse, BookOpen, HandCoins, Shield, Leaf, Users, FlaskConical, FileText } from "lucide-react";
 import type { CategoryData, ImpactPillar } from "./types";
 
 export const BRAND_COLORS = {
@@ -58,7 +58,44 @@ export const CATEGORIES: (CategoryData & { icon: React.ReactNode })[] = [
     description: "On-ground narratives",
     color: "#8B5CF6",
   },
+  {
+    id: "research",
+    name: "Research",
+    icon: <FlaskConical size={18} />,
+    description: "Studies & baseline data",
+    color: "#6366F1",
+  },
+  {
+    id: "case-studies",
+    name: "Case Studies",
+    icon: <FileText size={18} />,
+    description: "Programme deep-dives",
+    color: "#0EA5E9",
+  },
 ];
+
+/** Quick-pick chips shown under the hero search field. */
+export const POPULAR_SEARCHES = [
+  "Healthcare",
+  "Education",
+  "Sustainability",
+  "Livelihoods",
+  "CSR & Governance",
+];
+
+/** Fallback banner imagery — mirrors DEFAULT_BANNER on the server. */
+export const DEFAULT_BLOG_BANNER = {
+  backgroundImage:
+    "https://images.unsplash.com/photo-1497486751825-1233686d5d80?auto=format&fit=crop&w=1600&q=80",
+  mainImage:
+    "https://images.unsplash.com/photo-1594708767771-a7502209ff51?auto=format&fit=crop&w=900&h=1200&q=80",
+  sideImageOne:
+    "https://images.unsplash.com/photo-1509099836639-18ba1795216d?auto=format&fit=crop&w=700&q=80",
+  sideImageTwo:
+    "https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=700&q=80",
+};
+
+export type BlogBanner = typeof DEFAULT_BLOG_BANNER;
 
 export const IMPACT_PILLARS: { id: string; name: ImpactPillar; color: string; icon: React.ReactNode }[] = [
   {

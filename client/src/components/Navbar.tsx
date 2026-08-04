@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { programs } from '../utils/data';
 import { useUser } from '../context/userContext';
-import { User, LogOut } from 'lucide-react';
+import { User, LogOut, Settings, FileText, LayoutDashboard } from 'lucide-react';
+import resolveMediaUrl from '../utils/mediaUrl';
 
 const resourceItems = [
   { path: '/media', title: 'Media & News', desc: 'Press releases, photo documentation & coverage', code: 'PR' },
@@ -18,9 +19,9 @@ const Navbar = () => {
   const [activitiesDropdown, setActivitiesDropdown] = useState(false);
   const [resourcesDropdown, setResourcesDropdown] = useState(false);
   const location = useLocation();
-  const navigate = useNavigate();
   const { user, logout } = useUser();
   const [profileDropdown, setProfileDropdown] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 30);
@@ -32,7 +33,31 @@ const Navbar = () => {
     setMobileOpen(false);
     setActivitiesDropdown(false);
     setResourcesDropdown(false);
+    setProfileDropdown(false);
   }, [location]);
+
+  // Close the avatar menu on outside click or Escape.
+  useEffect(() => {
+    if (!profileDropdown) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
+        setProfileDropdown(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setProfileDropdown(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [profileDropdown]);
+
+  // "Get Involved" now also covers the merged contact page.
+  const engagementActive = location.pathname === '/get-involved' || location.pathname === '/contact';
+  const avatarSrc = resolveMediaUrl(user?.picture);
 
   return (
     <header
@@ -48,12 +73,12 @@ const Navbar = () => {
             id="navbar-logo-target"
             src="/ashamei.png"
             alt="Ashamei Foundation"
-            className="h-16 sm:h-20 max-w-[260px] sm:max-w-[320px] w-auto object-contain group-hover:scale-105 transition-transform"
+            className="h-12 sm:h-14 lg:h-16 max-w-[190px] sm:max-w-[220px] lg:max-w-[250px] w-auto object-contain group-hover:scale-105 transition-transform"
           />
         </Link>
 
         {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center gap-8 text-white font-medium text-sm lg:text-base">
+        <nav className="hidden lg:flex items-center gap-6 xl:gap-8 text-white font-medium text-sm">
           <Link
             to="/"
             className={`hover:text-orange-400 transition-colors ${location.pathname === '/' ? 'text-orange-400 font-semibold' : ''
@@ -202,64 +227,86 @@ const Navbar = () => {
           </Link>
           <Link
             to="/get-involved"
-            className={`hover:text-orange-400 transition-colors ${location.pathname === '/get-involved' ? 'text-orange-400 font-semibold' : ''
+            className={`hover:text-orange-400 transition-colors whitespace-nowrap ${engagementActive ? 'text-orange-400 font-semibold' : ''
               }`}
           >
             Get Involved
           </Link>
-          <Link
-            to="/contact"
-            className={`hover:text-orange-400 transition-colors ${location.pathname === '/contact' ? 'text-orange-400 font-semibold' : ''
-              }`}
-          >
-            Contact
-          </Link>
         </nav>
 
         {/* Actions (Login / Donate) */}
-        <div className="hidden md:flex items-center gap-4">
+        <div className="hidden lg:flex items-center gap-3 flex-shrink-0">
           {user ? (
-            <div 
-              className="relative"
-              onMouseEnter={() => setProfileDropdown(true)}
-              onMouseLeave={() => setProfileDropdown(false)}
-            >
-              <button className="flex items-center gap-2 text-white hover:text-orange-400 transition-colors py-2 font-medium">
-                <div className="w-8 h-8 rounded-full bg-teal-800 flex items-center justify-center border border-teal-700 shadow-sm text-sm overflow-hidden">
-                  {user.picture ? (
-                    <img src={user.picture} alt={user.fullname} className="w-full h-full object-cover" />
-                  ) : (
-                    <User className="w-4 h-4 text-orange-400" />
-                  )}
-                </div>
-                <span className="max-w-[100px] truncate">{user.fullname}</span>
+            <div className="relative" ref={profileRef}>
+              {/* Avatar only — the name lives inside the menu, not the bar */}
+              <button
+                onClick={() => setProfileDropdown((open) => !open)}
+                aria-label="Account menu"
+                aria-haspopup="menu"
+                aria-expanded={profileDropdown}
+                className={`w-10 h-10 rounded-full overflow-hidden flex items-center justify-center bg-teal-800 border-2 shadow-sm transition-colors ${
+                  profileDropdown ? 'border-orange-400' : 'border-teal-700 hover:border-orange-400'
+                }`}
+              >
+                {avatarSrc ? (
+                  <img src={avatarSrc} alt="" className="w-full h-full object-cover" />
+                ) : user.fullname ? (
+                  <span className="text-sm font-black text-orange-400">
+                    {user.fullname[0].toUpperCase()}
+                  </span>
+                ) : (
+                  <User className="w-4 h-4 text-orange-400" />
+                )}
               </button>
-              
+
               {profileDropdown && (
-                <div className="absolute top-full right-0 w-48 pt-2 animate-fade-in z-50">
-                  <div className="bg-[#042F2E]/95 backdrop-blur-xl rounded-xl shadow-2xl border border-teal-700/60 p-2 flex flex-col gap-1">
+                <div className="absolute top-full right-0 w-60 pt-3 animate-fade-in z-50">
+                  <div
+                    role="menu"
+                    className="bg-[#042F2E]/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-teal-700/60 p-2 flex flex-col gap-1"
+                  >
+                    <div className="px-3 py-2.5 border-b border-teal-800/60 mb-1 min-w-0">
+                      <div className="text-sm font-bold text-white truncate">{user.fullname}</div>
+                      <div className="text-xs text-teal-200/80 truncate mt-0.5">{user.email}</div>
+                    </div>
+
                     {user.role === 'admin' && (
-                      <Link 
-                        to="/admin" 
-                        className="px-4 py-2 text-sm text-white hover:bg-teal-900/80 hover:text-orange-400 rounded-lg transition-colors flex items-center gap-2"
+                      <Link
+                        to="/admin"
+                        role="menuitem"
+                        className="px-3 py-2.5 text-sm text-white hover:bg-teal-900/80 hover:text-orange-400 rounded-xl transition-colors flex items-center gap-2.5"
                         onClick={() => setProfileDropdown(false)}
                       >
+                        <LayoutDashboard className="w-4 h-4 flex-shrink-0" />
                         Dashboard
                       </Link>
                     )}
-                    <Link 
-                      to="/myblogs" 
-                      className="px-4 py-2 text-sm text-white hover:bg-teal-900/80 hover:text-orange-400 rounded-lg transition-colors flex items-center gap-2"
+                    <Link
+                      to="/myblogs"
+                      role="menuitem"
+                      className="px-3 py-2.5 text-sm text-white hover:bg-teal-900/80 hover:text-orange-400 rounded-xl transition-colors flex items-center gap-2.5"
                       onClick={() => setProfileDropdown(false)}
                     >
+                      <FileText className="w-4 h-4 flex-shrink-0" />
                       My Blogs
                     </Link>
-                    <div className="h-px bg-teal-800/60 my-1"></div>
-                    <button 
-                      onClick={() => { setProfileDropdown(false); logout(); }}
-                      className="px-4 py-2 text-sm text-red-400 hover:bg-teal-900/80 rounded-lg transition-colors flex items-center gap-2 w-full text-left"
+                    <Link
+                      to="/profile"
+                      role="menuitem"
+                      className="px-3 py-2.5 text-sm text-white hover:bg-teal-900/80 hover:text-orange-400 rounded-xl transition-colors flex items-center gap-2.5"
+                      onClick={() => setProfileDropdown(false)}
                     >
-                      <LogOut className="w-4 h-4" />
+                      <Settings className="w-4 h-4 flex-shrink-0" />
+                      Profile Settings
+                    </Link>
+
+                    <div className="h-px bg-teal-800/60 my-1" />
+                    <button
+                      role="menuitem"
+                      onClick={() => { setProfileDropdown(false); logout(); }}
+                      className="px-3 py-2.5 text-sm text-red-400 hover:bg-teal-900/80 rounded-xl transition-colors flex items-center gap-2.5 w-full text-left"
+                    >
+                      <LogOut className="w-4 h-4 flex-shrink-0" />
                       Sign Out
                     </button>
                   </div>
@@ -269,7 +316,7 @@ const Navbar = () => {
           ) : (
             <Link
               to="/login"
-              className="text-white hover:text-orange-400 font-medium text-sm transition-colors mr-2"
+              className="text-white hover:text-orange-400 font-medium text-sm transition-colors whitespace-nowrap"
             >
               Sign In
             </Link>
@@ -277,10 +324,10 @@ const Navbar = () => {
 
           <Link
             to="/donate"
-            className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold px-6 py-2.5 rounded-xl shadow-lg shadow-orange-500/25 hover:shadow-orange-500/40 hover:-translate-y-0.5 active:translate-y-0 transition-all text-sm tracking-wide flex items-center gap-2"
+            className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-orange-500/25 hover:shadow-orange-500/40 hover:-translate-y-0.5 active:translate-y-0 transition-all text-sm tracking-wide flex items-center gap-2 whitespace-nowrap flex-shrink-0"
           >
             <span>Donate</span>
-            <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-4 h-4 text-white flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
             </svg>
           </Link>
@@ -289,7 +336,7 @@ const Navbar = () => {
         {/* Mobile menu button */}
         <button
           onClick={() => setMobileOpen(!mobileOpen)}
-          className="md:hidden text-white p-2 focus:outline-none"
+          className="lg:hidden text-white p-2 focus:outline-none"
           aria-label="Toggle Menu"
         >
           <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -304,7 +351,7 @@ const Navbar = () => {
 
       {/* Mobile Menu Drawer */}
       {mobileOpen && (
-        <div className="md:hidden bg-[#042F2E] border-t border-teal-800/60 px-4 pt-4 pb-6 mt-3 space-y-3 shadow-2xl animate-fade-in">
+        <div className="lg:hidden bg-[#042F2E] border-t border-teal-800/60 px-4 pt-4 pb-6 mt-3 space-y-3 shadow-2xl animate-fade-in max-h-[calc(100vh-6rem)] overflow-y-auto">
           <Link
             to="/"
             className="block text-white font-medium py-2 px-3 rounded-lg hover:bg-teal-900/50"
@@ -369,13 +416,72 @@ const Navbar = () => {
           >
             Get Involved
           </Link>
-          <Link
-            to="/contact"
-            className="block text-white font-medium py-2 px-3 rounded-lg hover:bg-teal-900/50"
-            onClick={() => setMobileOpen(false)}
-          >
-            Contact Us
-          </Link>
+
+          {/* Account */}
+          <div className="pt-3 border-t border-teal-800/60">
+            {user ? (
+              <>
+                <div className="flex items-center gap-3 px-3 py-2 mb-1 min-w-0">
+                  <span className="w-9 h-9 rounded-full overflow-hidden flex items-center justify-center bg-teal-800 border-2 border-teal-700 flex-shrink-0">
+                    {avatarSrc ? (
+                      <img src={avatarSrc} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-sm font-black text-orange-400">
+                        {(user.fullname || 'A')[0].toUpperCase()}
+                      </span>
+                    )}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-white truncate">{user.fullname}</span>
+                    <span className="block text-xs text-teal-200/80 truncate">{user.email}</span>
+                  </span>
+                </div>
+                {user.role === 'admin' && (
+                  <Link
+                    to="/admin"
+                    className="flex items-center gap-2.5 text-white font-medium py-2 px-3 rounded-lg hover:bg-teal-900/50"
+                    onClick={() => setMobileOpen(false)}
+                  >
+                    <LayoutDashboard className="w-4 h-4 flex-shrink-0" />
+                    Dashboard
+                  </Link>
+                )}
+                <Link
+                  to="/myblogs"
+                  className="flex items-center gap-2.5 text-white font-medium py-2 px-3 rounded-lg hover:bg-teal-900/50"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  <FileText className="w-4 h-4 flex-shrink-0" />
+                  My Blogs
+                </Link>
+                <Link
+                  to="/profile"
+                  className="flex items-center gap-2.5 text-white font-medium py-2 px-3 rounded-lg hover:bg-teal-900/50"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  <Settings className="w-4 h-4 flex-shrink-0" />
+                  Profile Settings
+                </Link>
+                <button
+                  onClick={() => { setMobileOpen(false); logout(); }}
+                  className="flex items-center gap-2.5 text-red-400 font-medium py-2 px-3 rounded-lg hover:bg-teal-900/50 w-full text-left"
+                >
+                  <LogOut className="w-4 h-4 flex-shrink-0" />
+                  Sign Out
+                </button>
+              </>
+            ) : (
+              <Link
+                to="/login"
+                className="flex items-center gap-2.5 text-white font-medium py-2 px-3 rounded-lg hover:bg-teal-900/50"
+                onClick={() => setMobileOpen(false)}
+              >
+                <User className="w-4 h-4 flex-shrink-0" />
+                Sign In
+              </Link>
+            )}
+          </div>
+
           <div className="pt-3 border-t border-teal-800/60">
             <Link
               to="/donate"

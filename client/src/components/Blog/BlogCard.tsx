@@ -53,7 +53,7 @@ const BlogCard = ({ post, isAdmin, onEdit, onDelete }: BlogCardProps) => {
     : post.featuredImage?.url || (post as any).image || '/placeholder.jpg';
 
   return (
-    <div className="group relative flex flex-col h-full bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 font-sans">
+    <div className="group relative flex flex-col h-full bg-white rounded-2xl border border-gray-200/80 shadow-sm hover:shadow-xl hover:border-orange-200 hover:-translate-y-1 transition-all duration-300 font-sans">
       <Link
         to={`/blogs/${post.slug || post._id}`}
         className="relative block aspect-[16/10] overflow-hidden rounded-t-2xl"
@@ -109,35 +109,35 @@ const BlogCard = ({ post, isAdmin, onEdit, onDelete }: BlogCardProps) => {
         )}
       </Link>
 
-      <div className="flex flex-col flex-1 p-4 sm:px-5 lg:px-6 py-4">
-        <div className="flex items-center gap-2 sm:gap-3 text-[10px] sm:text-xs font-medium text-gray-500 mb-2 sm:mb-3">
-          <div className="flex items-center gap-1">
-            <Calendar size={12} className="text-gray-400 sm:w-3.5 sm:h-3.5" />
+      <div className="flex flex-col flex-1 p-5">
+        <div className="flex items-center gap-2.5 text-xs font-medium text-gray-500 mb-3">
+          <span className="flex items-center gap-1.5">
+            <Calendar size={13} className="text-gray-400 flex-shrink-0" />
             <span>{formattedDate}</span>
-          </div>
-          <span className="w-1 h-1 rounded-full bg-gray-300" />
-          <div className="flex items-center gap-1">
-            <Clock size={12} className="text-gray-400 sm:w-3.5 sm:h-3.5" />
+          </span>
+          <span className="w-1 h-1 rounded-full bg-gray-300 flex-shrink-0" />
+          <span className="flex items-center gap-1.5">
+            <Clock size={13} className="text-gray-400 flex-shrink-0" />
             <span>{readTime} min read</span>
-          </div>
+          </span>
         </div>
 
-        <h3 className="text-base sm:text-lg font-bold text-[#042F2E] mb-2 line-clamp-2 leading-tight group-hover:text-orange-600 transition-colors">
+        <h3 className="text-lg font-bold text-[#042F2E] mb-2 line-clamp-2 leading-snug min-h-[3.5rem] group-hover:text-orange-600 transition-colors">
           <Link to={`/blogs/${post.slug || post._id}`}>
             {post.title}
             <span className="absolute inset-0" />
           </Link>
         </h3>
 
-        <p className="text-gray-600 mb-2 text-xs sm:text-sm line-clamp-2 sm:line-clamp-3 leading-relaxed flex-1">
+        <p className="text-gray-600 text-sm line-clamp-3 leading-relaxed flex-1">
           {description}
         </p>
 
-        <div className="mt-auto border-t border-gray-100 pt-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 sm:gap-2 relative z-10">
+        <div className="mt-5 pt-4 border-t border-gray-100">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0 relative z-10">
               <div
-                className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center text-xs font-bold text-white shadow-sm ${getAvatarColor(authorName)}`}
+                className={`w-7 h-7 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center text-xs font-bold text-white shadow-sm ${getAvatarColor(authorName)}`}
               >
                 {post.author?.picture ? (
                   <img src={post.author.picture} alt={authorName} className="w-full h-full object-cover" />
@@ -145,14 +145,12 @@ const BlogCard = ({ post, isAdmin, onEdit, onDelete }: BlogCardProps) => {
                   <span>{authorName[0].toUpperCase()}</span>
                 )}
               </div>
-              <div className="flex flex-col">
-                <span className="text-xs sm:text-sm font-bold text-gray-900 leading-none">
-                  {authorName}
-                </span>
-              </div>
+              <span className="text-sm font-bold text-gray-900 truncate">
+                {authorName}
+              </span>
             </div>
 
-            <div className="flex items-center gap-2 relative z-20">
+            <div className="flex items-center flex-shrink-0 relative z-20">
               <BlogInteractionBar post={post} />
             </div>
           </div>

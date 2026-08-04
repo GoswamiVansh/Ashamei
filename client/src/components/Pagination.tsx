@@ -26,17 +26,17 @@ const Pagination = ({
 
   return (
     <div
-      className={`flex justify-center items-center mt-8 gap-2 ${className}`}
+      className={`flex justify-center items-center mt-10 gap-2 sm:gap-3 ${className}`}
     >
       <button
         onClick={() => handlePageChangeWrapper(Math.max(1, currentPage - 1))}
         disabled={currentPage === 1}
-        className="flex items-center px-4 py-2 border border-gray-300 rounded-md disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium hover:bg-gray-50 bg-white transition-colors text-gray-700"
+        className="inline-flex items-center gap-1.5 h-11 px-4 sm:px-5 bg-white border border-gray-200 rounded-xl text-sm font-bold text-gray-700 shadow-sm transition-colors hover:border-orange-300 hover:text-orange-600 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-gray-200 disabled:hover:text-gray-700"
       >
-        <ChevronLeft className="w-4 h-4 mr-1" />
+        <ChevronLeft className="w-4 h-4 flex-shrink-0" />
         Previous
       </button>
-      <span className="px-4 py-2 text-sm font-medium text-gray-700">
+      <span className="inline-flex items-center h-11 px-3 sm:px-4 text-sm font-bold text-gray-500 whitespace-nowrap">
         Page {currentPage} of {totalPages}
       </span>
       <button
@@ -44,10 +44,10 @@ const Pagination = ({
           handlePageChangeWrapper(Math.min(totalPages, currentPage + 1))
         }
         disabled={currentPage >= totalPages}
-        className="flex items-center px-4 py-2 border border-gray-300 rounded-md disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium hover:bg-gray-50 bg-white transition-colors text-gray-700"
+        className="inline-flex items-center gap-1.5 h-11 px-4 sm:px-5 bg-white border border-gray-200 rounded-xl text-sm font-bold text-gray-700 shadow-sm transition-colors hover:border-orange-300 hover:text-orange-600 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-gray-200 disabled:hover:text-gray-700"
       >
         Next
-        <ChevronRight className="w-4 h-4 ml-1" />
+        <ChevronRight className="w-4 h-4 flex-shrink-0" />
       </button>
     </div>
   );

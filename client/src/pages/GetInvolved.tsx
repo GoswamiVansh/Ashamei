@@ -1,15 +1,22 @@
 import { useState, useEffect, type FormEvent } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useLocation } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import ScrollReveal from '../components/ScrollReveal';
+import ContactForm from '../components/ContactForm';
+import NewsletterForm from '../components/NewsletterForm';
 import { api } from '../utils/api';
 import type { ApiResponse } from '../types';
 
-type EngagementTab = 'volunteer' | 'partnership' | 'csr';
+type EngagementTab = 'volunteer' | 'partnership' | 'csr' | 'contact';
+type FormTab = Exclude<EngagementTab, 'contact'>;
 
 const GetInvolved = () => {
   const location = useLocation();
-  const [activeTab, setActiveTab] = useState<EngagementTab>('volunteer');
+  // `/contact` renders this same page with the enquiry track pre-selected, so
+  // every existing link across the site keeps working after the merge.
+  const [activeTab, setActiveTab] = useState<EngagementTab>(
+    location.pathname === '/contact' ? 'contact' : 'volunteer'
+  );
 
   // Set initial tab from URL hash if present
   useEffect(() => {
@@ -21,6 +28,9 @@ const GetInvolved = () => {
       scrollToContent();
     } else if (location.hash === '#volunteer' || location.hash === '#volunteer-form') {
       setActiveTab('volunteer');
+      scrollToContent();
+    } else if (location.hash === '#contact' || location.hash === '#enquiry') {
+      setActiveTab('contact');
       scrollToContent();
     }
   }, [location.hash]);
@@ -79,12 +89,12 @@ const GetInvolved = () => {
   });
 
   // ─── Status & Loading States ───
-  const [loading, setLoading] = useState<Record<EngagementTab, boolean>>({
+  const [loading, setLoading] = useState<Record<FormTab, boolean>>({
     volunteer: false,
     partnership: false,
     csr: false,
   });
-  const [status, setStatus] = useState<{ tab: EngagementTab; type: 'success' | 'error'; message: string } | null>(null);
+  const [status, setStatus] = useState<{ tab: FormTab; type: 'success' | 'error'; message: string } | null>(null);
 
   // ─── Options Lists ───
   const volunteerInterestOptions = [
@@ -243,6 +253,46 @@ const GetInvolved = () => {
       borderColor: 'border-[#042F2E]',
       activeBg: 'bg-gray-50',
     },
+    {
+      id: 'contact' as EngagementTab,
+      icon: '04',
+      title: 'General Enquiry',
+      desc: 'Questions about our programs, donations, or reports? Reach our coordination desk directly.',
+      cta: 'Contact Us ↓',
+      color: 'from-sky-600 to-indigo-600',
+      borderColor: 'border-sky-600',
+      activeBg: 'bg-sky-50/60',
+    },
+  ];
+
+  const contactCards = [
+    { icon: 'HQ', title: 'Headquarters', desc: 'New Delhi, India', detail: 'Serving 50+ districts nationwide' },
+    { icon: 'MAIL', title: 'Email Address', desc: 'info@ashamei.org', detail: 'For general inquiries & partnerships' },
+    { icon: 'TEL', title: 'Phone Number', desc: '+91 11 XXXX XXXX', detail: 'Mon - Sat, 9:00 AM to 6:00 PM IST' },
+    { icon: 'CSR', title: 'CSR Helpdesk', desc: 'csr@ashamei.org', detail: 'Section 135 compliance support' },
+  ];
+
+  const faqs = [
+    {
+      q: 'How can I donate to Ashamei Foundation?',
+      a: 'You can donate securely online via our Donate page using UPI, net banking, credit/debit cards, or bank transfer. We accept one-time and recurring monthly contributions.',
+    },
+    {
+      q: 'Is my donation eligible for tax exemption under Section 80G?',
+      a: 'Yes! Ashamei Foundation is registered under Section 80G and 12A of the Income Tax Act. Every donor receives an official tax exemption receipt along with an annual utilization summary.',
+    },
+    {
+      q: 'How does Ashamei Foundation ensure transparency & accountability?',
+      a: 'We maintain stringent project-wise accounting, independent statutory audits, and open impact assessment reporting. Over 85% of total funds directly power our ground programs.',
+    },
+    {
+      q: 'Can corporate entities partner with Ashamei for customized CSR projects?',
+      a: 'Absolutely. We are a Section 8 Company fully compliant with Section 135 of the Companies Act, 2013. We work with corporate partners to co-design and execute high-impact community programs.',
+    },
+    {
+      q: 'How can I volunteer if I don’t live near a project site?',
+      a: 'We offer flexible remote volunteering opportunities across research, translation, curriculum development, digital marketing, and fundraising support. Select the Volunteer track above to apply.',
+    },
   ];
 
   return (
@@ -252,46 +302,47 @@ const GetInvolved = () => {
         <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#f97316_1px,transparent_1px)] [background-size:24px_24px]" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 space-y-4">
           <span className="bg-orange-500/20 text-orange-300 border border-orange-500/30 text-xs font-extrabold uppercase tracking-widest px-4 py-1.5 rounded-full inline-block">
-            Volunteer & CSR Engagement
+            Volunteer, CSR & Contact
           </span>
           <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight">
             Partner With Our <span className="text-orange-400">Field Operations</span>
           </h1>
           <p className="text-teal-100/90 text-lg sm:text-xl max-w-3xl mx-auto leading-relaxed">
-            Whether you volunteer on-ground, collaborate as an institutional ally, or support our Section 135 CSR projects, your active participation builds lasting community infrastructure across India.
+            Volunteer on-ground, collaborate as an institutional ally, support our Section 135 CSR projects, or simply send us a question — pick the track that fits and we will route it to the right desk.
           </p>
         </div>
       </section>
 
       {/* 3 Ways to Help Grid (Interactive Selection) right below Hero without duplicate header */}
       <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
           {waysToHelp.map((way, index) => {
             const isSelected = activeTab === way.id;
             return (
               <ScrollReveal key={way.id} delay={index + 1}>
                 <div
                   onClick={() => handleCardClick(way.id)}
-                  className={`rounded-3xl border-2 p-8 shadow-lg hover:shadow-2xl transition-all flex flex-col h-full cursor-pointer group ${
+                  className={`rounded-3xl border-2 p-6 lg:p-7 shadow-lg hover:shadow-2xl transition-all flex flex-col h-full cursor-pointer group ${
                     isSelected
                       ? `${way.borderColor} ${way.activeBg} ring-4 ring-orange-200/50 scale-[1.02]`
                       : 'border-gray-100 bg-white hover:border-orange-300'
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-6">
-                    <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${way.color} text-white flex items-center justify-center text-lg font-black tracking-wider shadow-md group-hover:scale-110 transition-transform`}>
+                  <div className="flex items-center justify-between gap-2 mb-5">
+                    <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${way.color} text-white flex items-center justify-center text-base font-black tracking-wider shadow-md flex-shrink-0 group-hover:scale-110 transition-transform`}>
                       {way.icon}
                     </div>
                     {isSelected && (
-                      <span className="bg-orange-500 text-white text-xs font-black uppercase px-3 py-1 rounded-full shadow-sm animate-pulse">
-                        Selected Active
+                      <span className="bg-orange-500 text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm flex-shrink-0">
+                        Selected
                       </span>
                     )}
                   </div>
-                  <h3 className="text-2xl font-black text-[#042F2E] mb-3 group-hover:text-orange-600 transition-colors">
+                  {/* 2 x line-height in em, so 1- and 2-line titles reserve the same box */}
+                  <h3 className="text-xl font-black text-[#042F2E] mb-2.5 leading-snug min-h-[2.75em] group-hover:text-orange-600 transition-colors">
                     {way.title}
                   </h3>
-                  <p className="text-gray-600 leading-relaxed mb-8 flex-grow text-sm sm:text-base">
+                  <p className="text-gray-600 leading-relaxed mb-6 flex-grow text-sm">
                     {way.desc}
                   </p>
                   <button
@@ -300,7 +351,7 @@ const GetInvolved = () => {
                       e.stopPropagation();
                       handleCardClick(way.id);
                     }}
-                    className={`w-full font-bold text-sm uppercase tracking-wider py-3.5 rounded-xl transition-all text-center ${
+                    className={`w-full h-11 flex-shrink-0 inline-flex items-center justify-center font-bold text-xs uppercase tracking-wider rounded-xl transition-all text-center ${
                       isSelected
                         ? 'bg-orange-500 text-white shadow-md hover:bg-orange-600'
                         : 'bg-orange-50 hover:bg-orange-100 text-orange-600 border border-orange-200 group-hover:border-orange-400'
@@ -1071,8 +1122,94 @@ const GetInvolved = () => {
               </div>
             </motion.div>
           )}
+
+          {/* ─── TAB 4: GENERAL ENQUIRY (merged Contact page) ─── */}
+          {activeTab === 'contact' && (
+            <motion.div
+              key="contact-panel"
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.5 }}
+              className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start"
+            >
+              {/* Left Column: Coordination Desk Details */}
+              <div className="lg:col-span-5 space-y-8 bg-white p-8 sm:p-10 rounded-3xl border border-gray-200/80 shadow-md">
+                <div className="space-y-3">
+                  <span className="px-3.5 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-extrabold uppercase tracking-wider">
+                    Get in Touch
+                  </span>
+                  <h3 className="text-2xl sm:text-3xl font-black text-[#042F2E] tracking-tight">
+                    Let's Build a Better Future Together
+                  </h3>
+                  <p className="text-gray-600 text-sm sm:text-base leading-relaxed">
+                    Our coordination team supports donors, volunteers, and institutional partners with prompt and clear communication. Reach the right desk directly below.
+                  </p>
+                </div>
+
+                <div className="space-y-4 pt-4 border-t border-gray-100">
+                  {contactCards.map((card) => (
+                    <div key={card.title} className="flex items-start gap-4 p-4 rounded-2xl bg-gray-50 border border-gray-100/80">
+                      <span className="w-12 h-12 rounded-xl bg-orange-500 text-white flex items-center justify-center text-[11px] font-black tracking-wider uppercase flex-shrink-0 shadow-sm">
+                        {card.icon}
+                      </span>
+                      <div className="min-w-0">
+                        <h5 className="font-bold text-[#042F2E] text-sm sm:text-base">{card.title}</h5>
+                        <p className="text-sm font-semibold text-orange-600 mt-0.5 break-words">{card.desc}</p>
+                        <p className="text-xs text-gray-500 mt-1 leading-relaxed">{card.detail}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="p-5 rounded-2xl bg-sky-50/80 border border-sky-200/60 text-xs sm:text-sm text-sky-950 font-medium">
+                  <strong>Response Time:</strong> General enquiries are answered within 2 working days. CSR and institutional proposals are routed to the compliance desk the same day.
+                </div>
+              </div>
+
+              {/* Right Column: Contact Form */}
+              <div className="lg:col-span-7">
+                <ContactForm />
+              </div>
+            </motion.div>
+          )}
         </div>
       </section>
+
+      {/* Frequently Asked Questions */}
+      <section className="py-24 bg-gradient-to-b from-orange-50/40 via-white to-orange-50/40 border-t border-gray-100">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <ScrollReveal>
+            <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
+              <span className="text-xs font-bold uppercase tracking-widest text-orange-600 bg-orange-100 px-3.5 py-1.5 rounded-full inline-block">
+                Common Queries
+              </span>
+              <h2 className="text-3xl sm:text-4xl font-black text-[#042F2E]">
+                Frequently Asked Questions
+              </h2>
+              <div className="w-16 h-1 bg-orange-500 rounded-full mx-auto" />
+            </div>
+          </ScrollReveal>
+
+          <div className="space-y-4">
+            {faqs.map((faq, index) => (
+              <ScrollReveal key={index} delay={index + 1}>
+                <div className="bg-white rounded-2xl border border-gray-100 p-6 sm:p-8 shadow-sm hover:shadow-md transition-all">
+                  <h4 className="text-lg sm:text-xl font-bold text-[#042F2E] flex items-start gap-3">
+                    <span className="text-orange-500 font-black">Q.</span>
+                    <span>{faq.q}</span>
+                  </h4>
+                  <p className="text-gray-600 mt-3 text-sm sm:text-base leading-relaxed pl-7">
+                    {faq.a}
+                  </p>
+                </div>
+              </ScrollReveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <NewsletterForm />
     </main>
   );
 };

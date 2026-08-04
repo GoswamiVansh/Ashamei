@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import AdminBlogs from '../components/Blog/AdminBlogs';
+import AdminBlogBanner from '../components/Blog/AdminBlogBanner';
 import { useUser } from '../context/userContext';
 
 // API Base URL
@@ -153,7 +154,7 @@ const AdminDashboard: React.FC = () => {
   const [loginPassword, setLoginPassword] = useState('Ashamei@2026');
   const [loginError, setLoginError] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<'reels' | 'resources' | 'reviews' | 'blogs'>('reels');
+  const [activeTab, setActiveTab] = useState<'reels' | 'resources' | 'reviews' | 'blogs' | 'blogBanner'>('reels');
   const [reels, setReels] = useState<ReelItem[]>(initialReels);
   const [resources, setResources] = useState<ResourceItem[]>(initialResources);
   const [reviews, setReviews] = useState<ReviewItem[]>(initialReviews);
@@ -667,9 +668,19 @@ const AdminDashboard: React.FC = () => {
               <span>📝 Blogs & Dispatches</span>
               <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${activeTab === 'blogs' ? 'bg-black/20 text-white' : 'bg-slate-100 text-slate-600'}`}>{blogs.length}</span>
             </button>
+            <button
+              onClick={() => setActiveTab('blogBanner')}
+              className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap ${
+                activeTab === 'blogBanner'
+                  ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              <span>🖼️ Blog Banner</span>
+            </button>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className={`items-center gap-3 ${activeTab === 'blogBanner' ? 'hidden' : 'flex'}`}>
             <div className="relative flex-1 sm:w-72">
               <input
                 type="text"
@@ -691,6 +702,11 @@ const AdminDashboard: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {/* ====================================================================
+                                 TAB 5: BLOG BANNER
+           ==================================================================== */}
+        {activeTab === 'blogBanner' && <AdminBlogBanner onToast={showToast} />}
 
         {/* ====================================================================
                                     TAB 1: REELS
