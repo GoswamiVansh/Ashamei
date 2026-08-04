@@ -19,6 +19,7 @@ router.get('/', async (req: Request, res: Response) => {
       featured,
       impactPillar,
       status,
+      sort,
       page = '1',
       limit = '10',
     } = req.query;
@@ -72,9 +73,14 @@ router.get('/', async (req: Request, res: Response) => {
     const limitNum = Math.max(1, Math.min(50, parseInt(limit as string, 10) || 10));
 
     const isAdminRequest = (status as string)?.includes('pending') || (status as string)?.includes('rejected');
-    const sortCriteria: Record<string, 1 | -1> = isAdminRequest
+    let sortCriteria: Record<string, 1 | -1> = isAdminRequest
       ? { createdAt: -1 }
       : { approvedAt: -1, createdAt: -1 };
+
+    // Trending = most engaged-with first, recency as the tie-breaker.
+    if (sort === 'trending') {
+      sortCriteria = { totalLikes: -1, totalComments: -1, createdAt: -1 };
+    }
 
     const [blogs, total] = await Promise.all([
       Blog.find(query)

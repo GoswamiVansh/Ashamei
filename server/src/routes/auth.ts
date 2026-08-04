@@ -1,8 +1,23 @@
 import { Router, Request, Response } from "express";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
 import User, { IUser } from "../models/User";
 import { signAccessToken, signRefreshToken, verifyRefreshToken, JwtPayload } from "../utils/authToken";
 import { setCookie, clearCookie } from "../utils/setCookies";
 import { authMiddleware } from "../middlewares/authMiddleware";
+
+const uploadDir = path.join(__dirname, "../../uploads");
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir, { recursive: true });
+}
+
+const avatarUpload = multer({
+  storage: multer.diskStorage({
+    destination: (_req, _file, cb) => cb(null, uploadDir),
+    filename: (_req, file, cb) => cb(null, `avatar-${Date.now()}-${file.originalname}`),
+  }),
+});
 
 const router = Router();
 
@@ -87,6 +102,52 @@ router.get("/me", authMiddleware, async (req: Request, res: Response) => {
     return res.status(200).json({ success: true, user });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Internal server error" });
+  }
+});
+
+/* -------------------------------------------------------------------------- */
+/*        PATCH /api/auth/me — Update the signed-in user's own profile         */
+/* -------------------------------------------------------------------------- */
+router.patch("/me", authMiddleware, avatarUpload.single("avatar"), async (req: Request, res: Response) => {
+  try {
+    // `select("+password")` so a password change can verify the current one.
+    const user = await User.findById(req.user?._id).select("+password");
+    if (!user) {
+      return res.status(404).json({ success: false, message: "User not found" });
+    }
+
+    const { fullname, picture, currentPassword, newPassword } = req.body;
+
+    if (typeof fullname === "string" && fullname.trim()) {
+      user.fullname = fullname.trim();
+    }
+
+    if (req.file) {
+      user.picture = `/uploads/${req.file.filename}`;
+    } else if (typeof picture === "string" && picture.trim()) {
+      user.picture = picture.trim();
+    }
+
+    if (newPassword) {
+      if (String(newPassword).length < 6) {
+        return res.status(400).json({ success: false, message: "New password must be at least 6 characters" });
+      }
+      if (!currentPassword) {
+        return res.status(400).json({ success: false, message: "Current password is required to set a new one" });
+      }
+      const matches = await user.comparePassword(String(currentPassword));
+      if (!matches) {
+        return res.status(400).json({ success: false, message: "Current password is incorrect" });
+      }
+      user.password = String(newPassword); // hashed by the pre-save hook
+    }
+
+    await user.save();
+
+    const safeUser = await User.findById(user._id).select("-password");
+    return res.status(200).json({ success: true, user: safeUser });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message || "Internal server error" });
   }
 });
 

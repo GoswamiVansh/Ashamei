@@ -13,6 +13,7 @@ import newsletterRoutes from './routes/newsletter';
 import programsRoutes from './routes/programs';
 import adminRoutes from './routes/admin';
 import blogRoutes from './routes/blog';
+import blogBannerRoutes from './routes/blogBanner';
 import authRoutes from './routes/auth';
 import errorHandler from './middleware/errorHandler';
 
@@ -51,6 +52,7 @@ app.use('/api/newsletter', newsletterRoutes);
 app.use('/api/programs', programsRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/blogs', blogRoutes);
+app.use('/api/blog-banner', blogBannerRoutes);
 app.use('/api/auth', authRoutes);
 
 // Health check
