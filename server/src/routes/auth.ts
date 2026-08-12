@@ -1,27 +1,16 @@
 import { Router, Request, Response } from "express";
-import multer from "multer";
-import path from "path";
-import fs from "fs";
 import User, { IUser } from "../models/User";
 import { signAccessToken, signRefreshToken, verifyRefreshToken, JwtPayload } from "../utils/authToken";
 import { setCookie, clearCookie } from "../utils/setCookies";
 import { authMiddleware } from "../middlewares/authMiddleware";
+import { createUploader } from "../config/upload";
+import { authLimiter } from "../middleware/security";
 
-const uploadDir = path.join(__dirname, "../../uploads");
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-}
-
-const avatarUpload = multer({
-  storage: multer.diskStorage({
-    destination: (_req, _file, cb) => cb(null, uploadDir),
-    filename: (_req, file, cb) => cb(null, `avatar-${Date.now()}-${file.originalname}`),
-  }),
-});
+const avatarUpload = createUploader('avatar-');
 
 const router = Router();
 
-router.post("/signup", async (req: Request, res: Response) => {
+router.post("/signup", authLimiter, async (req: Request, res: Response) => {
   try {
     const { email, password, fullname } = req.body;
     
@@ -48,13 +37,13 @@ router.post("/signup", async (req: Request, res: Response) => {
       success: true,
       user: { _id: user._id, email: user.email, fullname: user.fullname, role: user.role, picture: user.picture }
     });
-  } catch (error) {
+  } catch (error: any) {
     console.error("Signup error:", error);
-    return res.status(500).json({ success: false, message: "Internal server error" });
+    return res.status(500).json({ success: false, message: error.message || "Internal server error", stack: error.stack });
   }
 });
 
-router.post("/login", async (req: Request, res: Response) => {
+router.post("/login", authLimiter, async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
     
@@ -151,7 +140,7 @@ router.patch("/me", authMiddleware, avatarUpload.single("avatar"), async (req: R
   }
 });
 
-router.post("/refresh", async (req: Request, res: Response) => {
+router.post("/refresh", authLimiter, async (req: Request, res: Response) => {
   try {
     const { refreshToken } = req.cookies;
     if (!refreshToken) {

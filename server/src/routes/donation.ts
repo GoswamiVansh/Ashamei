@@ -1,10 +1,12 @@
 import { Router, Request, Response } from 'express';
 import Donation from '../models/Donation';
+import { adminAuthMiddleware } from '../middlewares/authMiddleware';
+import { writeLimiter } from '../middleware/security';
 
 const router = Router();
 
 // POST /api/donate - Submit donation intent
-router.post('/', async (req: Request, res: Response): Promise<void> => {
+router.post('/', writeLimiter, async (req: Request, res: Response): Promise<void> => {
   try {
     const { firstName, lastName, email, phone, amount, frequency, program, message } = req.body;
 
@@ -29,8 +31,8 @@ router.post('/', async (req: Request, res: Response): Promise<void> => {
   }
 });
 
-// GET /api/donate - Get all donations (admin)
-router.get('/', async (_req: Request, res: Response): Promise<void> => {
+// GET /api/donate - Get all donations (admin only)
+router.get('/', adminAuthMiddleware, async (_req: Request, res: Response): Promise<void> => {
   try {
     const donations = await Donation.find().sort({ createdAt: -1 });
     res.json({ success: true, data: donations });

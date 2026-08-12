@@ -4,6 +4,7 @@ import Comment from '../models/Comment';
 import Subscriber from '../models/Subscriber';
 import mongoose, { type FilterQuery } from 'mongoose';
 import { authMiddleware } from '../middlewares/authMiddleware';
+import { escapeRegex } from '../middleware/security';
 
 const router = Router();
 
@@ -62,7 +63,8 @@ router.get('/', async (req: Request, res: Response) => {
     }
 
     if (search) {
-      const searchRegex = new RegExp(search as string, 'i');
+      const escaped = escapeRegex(search as string);
+      const searchRegex = new RegExp(escaped, 'i');
       query.$or = [
         { title: { $regex: searchRegex } },
         { tags: { $in: [searchRegex] } },

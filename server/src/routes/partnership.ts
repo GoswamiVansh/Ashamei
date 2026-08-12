@@ -1,10 +1,12 @@
 import { Router, Request, Response } from 'express';
 import Partnership from '../models/Partnership';
+import { adminAuthMiddleware } from '../middlewares/authMiddleware';
+import { writeLimiter } from '../middleware/security';
 
 const router = Router();
 
 // POST /api/partnership - Submit institutional partnership application
-router.post('/', async (req: Request, res: Response): Promise<void> => {
+router.post('/', writeLimiter, async (req: Request, res: Response): Promise<void> => {
   try {
     const { orgName, orgType, contactName, email, phone, website, focusAreas, scope, message } = req.body;
 
@@ -28,8 +30,8 @@ router.post('/', async (req: Request, res: Response): Promise<void> => {
   }
 });
 
-// GET /api/partnership - Get all partnership inquiries (admin)
-router.get('/', async (_req: Request, res: Response): Promise<void> => {
+// GET /api/partnership - Get all partnership inquiries (admin only)
+router.get('/', adminAuthMiddleware, async (_req: Request, res: Response): Promise<void> => {
   try {
     const partnerships = await Partnership.find().sort({ createdAt: -1 });
     res.json({ success: true, data: partnerships });

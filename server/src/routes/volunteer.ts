@@ -1,10 +1,12 @@
 import { Router, Request, Response } from 'express';
 import Volunteer from '../models/Volunteer';
+import { adminAuthMiddleware } from '../middlewares/authMiddleware';
+import { writeLimiter } from '../middleware/security';
 
 const router = Router();
 
 // POST /api/volunteer - Register as volunteer
-router.post('/', async (req: Request, res: Response): Promise<void> => {
+router.post('/', writeLimiter, async (req: Request, res: Response): Promise<void> => {
   try {
     const { firstName, lastName, email, phone, city, interests, experience, availability, message } = req.body;
 
@@ -28,8 +30,8 @@ router.post('/', async (req: Request, res: Response): Promise<void> => {
   }
 });
 
-// GET /api/volunteer - Get all volunteers (admin)
-router.get('/', async (_req: Request, res: Response): Promise<void> => {
+// GET /api/volunteer - Get all volunteers (admin only)
+router.get('/', adminAuthMiddleware, async (_req: Request, res: Response): Promise<void> => {
   try {
     const volunteers = await Volunteer.find().sort({ createdAt: -1 });
     res.json({ success: true, data: volunteers });

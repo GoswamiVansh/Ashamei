@@ -5,25 +5,9 @@ import Review from '../models/Review';
 import Blog, { StatusEnum } from '../models/Blog';
 import Comment from '../models/Comment';
 import mongoose from 'mongoose';
-import multer from 'multer';
-import path from 'path';
-import fs from 'fs';
 import { adminAuthMiddleware } from '../middlewares/authMiddleware';
-
-const uploadDir = path.join(__dirname, '../../uploads');
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-}
-
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadDir);
-  },
-  filename: (req, file, cb) => {
-    cb(null, `${Date.now()}-${file.originalname}`);
-  },
-});
-const upload = multer({ storage });
+import upload from '../config/upload';
+import { escapeRegex } from '../middleware/security';
 
 const router = Router();
 
@@ -247,7 +231,7 @@ const isDbConnected = () => mongoose.connection.readyState === 1;
 /* ========================================================================== */
 /*                                REELS CRUD                                  */
 /* ========================================================================== */
-router.get('/reels', async (_req: Request, res: Response) => {
+router.get('/reels', adminAuthMiddleware, async (_req: Request, res: Response) => {
   try {
     if (isDbConnected()) {
       const reels = await Reel.find().sort({ createdAt: -1 });
@@ -259,7 +243,7 @@ router.get('/reels', async (_req: Request, res: Response) => {
   }
 });
 
-router.post('/reels', upload.fields([{ name: 'videoFile', maxCount: 1 }, { name: 'thumbnailFile', maxCount: 1 }]), async (req: Request, res: Response) => {
+router.post('/reels', adminAuthMiddleware, upload.fields([{ name: 'videoFile', maxCount: 1 }, { name: 'thumbnailFile', maxCount: 1 }]), async (req: Request, res: Response) => {
   try {
     const { title, category, location, views, videoLink } = req.body;
     let { thumbnailUrl, videoUrl } = req.body;
@@ -298,7 +282,7 @@ router.post('/reels', upload.fields([{ name: 'videoFile', maxCount: 1 }, { name:
   }
 });
 
-router.put('/reels/:id', upload.fields([{ name: 'videoFile', maxCount: 1 }, { name: 'thumbnailFile', maxCount: 1 }]), async (req: Request, res: Response) => {
+router.put('/reels/:id', adminAuthMiddleware, upload.fields([{ name: 'videoFile', maxCount: 1 }, { name: 'thumbnailFile', maxCount: 1 }]), async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     let updateData = { ...req.body };
@@ -329,7 +313,7 @@ router.put('/reels/:id', upload.fields([{ name: 'videoFile', maxCount: 1 }, { na
   }
 });
 
-router.delete('/reels/:id', async (req: Request, res: Response) => {
+router.delete('/reels/:id', adminAuthMiddleware, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     if (isDbConnected() && mongoose.Types.ObjectId.isValid(id)) {
@@ -345,7 +329,7 @@ router.delete('/reels/:id', async (req: Request, res: Response) => {
 /* ========================================================================== */
 /*                              RESOURCES CRUD                                */
 /* ========================================================================== */
-router.get('/resources', async (_req: Request, res: Response) => {
+router.get('/resources', adminAuthMiddleware, async (_req: Request, res: Response) => {
   try {
     if (isDbConnected()) {
       const resources = await Resource.find().sort({ createdAt: -1 });
@@ -357,7 +341,7 @@ router.get('/resources', async (_req: Request, res: Response) => {
   }
 });
 
-router.post('/resources', async (req: Request, res: Response) => {
+router.post('/resources', adminAuthMiddleware, async (req: Request, res: Response) => {
   try {
     const { title, resourceType, dateOrYear, summaryOrDescription, categoryOrTier, outletOrSource, externalUrl, fileUrl } = req.body;
     if (isDbConnected()) {
@@ -384,7 +368,7 @@ router.post('/resources', async (req: Request, res: Response) => {
   }
 });
 
-router.put('/resources/:id', async (req: Request, res: Response) => {
+router.put('/resources/:id', adminAuthMiddleware, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     if (isDbConnected() && mongoose.Types.ObjectId.isValid(id)) {
@@ -402,7 +386,7 @@ router.put('/resources/:id', async (req: Request, res: Response) => {
   }
 });
 
-router.delete('/resources/:id', async (req: Request, res: Response) => {
+router.delete('/resources/:id', adminAuthMiddleware, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     if (isDbConnected() && mongoose.Types.ObjectId.isValid(id)) {
@@ -418,7 +402,7 @@ router.delete('/resources/:id', async (req: Request, res: Response) => {
 /* ========================================================================== */
 /*                                REVIEWS CRUD                                */
 /* ========================================================================== */
-router.get('/reviews', async (_req: Request, res: Response) => {
+router.get('/reviews', adminAuthMiddleware, async (_req: Request, res: Response) => {
   try {
     if (isDbConnected()) {
       const reviews = await Review.find().sort({ createdAt: -1 });
@@ -430,7 +414,7 @@ router.get('/reviews', async (_req: Request, res: Response) => {
   }
 });
 
-router.post('/reviews', async (req: Request, res: Response) => {
+router.post('/reviews', adminAuthMiddleware, async (req: Request, res: Response) => {
   try {
     const { name, role, organization, location, comment, rating, avatarUrl } = req.body;
     if (isDbConnected()) {
@@ -456,7 +440,7 @@ router.post('/reviews', async (req: Request, res: Response) => {
   }
 });
 
-router.put('/reviews/:id', async (req: Request, res: Response) => {
+router.put('/reviews/:id', adminAuthMiddleware, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     if (isDbConnected() && mongoose.Types.ObjectId.isValid(id)) {
@@ -474,7 +458,7 @@ router.put('/reviews/:id', async (req: Request, res: Response) => {
   }
 });
 
-router.delete('/reviews/:id', async (req: Request, res: Response) => {
+router.delete('/reviews/:id', adminAuthMiddleware, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     if (isDbConnected() && mongoose.Types.ObjectId.isValid(id)) {
@@ -546,7 +530,8 @@ router.get('/blogs', adminAuthMiddleware, async (req: Request, res: Response) =>
     }
 
     if (search) {
-      const searchRegex = new RegExp(search as string, 'i');
+      const escaped = escapeRegex(search as string);
+      const searchRegex = new RegExp(escaped, 'i');
       query.$or = [
         { title: { $regex: searchRegex } },
         { tags: { $in: [searchRegex] } },
@@ -814,7 +799,7 @@ router.post('/blogs/:blogId/comment', adminAuthMiddleware, async (req: Request, 
     // In-memory fallback
     return res.status(201).json({
       success: true,
-      data: { comments: [{ _id: 'comment-' + Date.now(), blogId, name: name || 'Admin', text, createdAt: new Date().toISOString() }] },
+      data: { comments: [{ _id: 'comment-' + Date.now(), blogId, name: req.user?.fullname || 'Admin', text, createdAt: new Date().toISOString() }] },
       message: 'Comment added successfully',
     });
   } catch (error: any) {

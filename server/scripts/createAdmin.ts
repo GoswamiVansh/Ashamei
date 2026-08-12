@@ -8,18 +8,19 @@ dotenv.config({ path: path.join(__dirname, "../.env") });
 
 async function createAdmin() {
   try {
-    await mongoose.connect(process.env.MONGODB_URI || "");
+    if (!process.env.MONGODB_URI) throw new Error("MONGODB_URI is required");
+    await mongoose.connect(process.env.MONGODB_URI);
     console.log("Connected to MongoDB.");
 
     const adminUser = {
-      fullname: process.env.ADMIN_FULLNAME || "Ashamei Admin",
-      email: process.env.ADMIN_EMAIL || "admin@ashamei.org",
-      password: process.env.ADMIN_PASSWORD || "Ashamei@2026",
+      fullname: process.env.ADMIN_FULLNAME,
+      email: process.env.ADMIN_EMAIL,
+      password: process.env.ADMIN_PASSWORD,
       role: "admin",
     };
 
     if (!adminUser.fullname || !adminUser.email || !adminUser.password) {
-      throw new Error("All fields are required");
+      throw new Error("ADMIN_FULLNAME, ADMIN_EMAIL, and ADMIN_PASSWORD are required in .env");
     }
 
     const existingAdmin = await User.findOne({ email: adminUser.email });

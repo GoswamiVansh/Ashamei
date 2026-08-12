@@ -1,10 +1,12 @@
 import { Router, Request, Response } from 'express';
 import Csr from '../models/Csr';
+import { adminAuthMiddleware } from '../middlewares/authMiddleware';
+import { writeLimiter } from '../middleware/security';
 
 const router = Router();
 
 // POST /api/csr - Submit CSR collaboration inquiry
-router.post('/', async (req: Request, res: Response): Promise<void> => {
+router.post('/', writeLimiter, async (req: Request, res: Response): Promise<void> => {
   try {
     const { companyName, cin, contactPerson, designation, email, phone, budget, csrPillars, notes } = req.body;
 
@@ -28,8 +30,8 @@ router.post('/', async (req: Request, res: Response): Promise<void> => {
   }
 });
 
-// GET /api/csr - Get all CSR inquiries (admin)
-router.get('/', async (_req: Request, res: Response): Promise<void> => {
+// GET /api/csr - Get all CSR inquiries (admin only)
+router.get('/', adminAuthMiddleware, async (_req: Request, res: Response): Promise<void> => {
   try {
     const csrEntries = await Csr.find().sort({ createdAt: -1 });
     res.json({ success: true, data: csrEntries });

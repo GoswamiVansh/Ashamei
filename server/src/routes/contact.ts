@@ -1,10 +1,12 @@
 import { Router, Request, Response } from 'express';
 import Contact from '../models/Contact';
+import { adminAuthMiddleware } from '../middlewares/authMiddleware';
+import { writeLimiter } from '../middleware/security';
 
 const router = Router();
 
 // POST /api/contact - Submit contact form
-router.post('/', async (req: Request, res: Response): Promise<void> => {
+router.post('/', writeLimiter, async (req: Request, res: Response): Promise<void> => {
   try {
     const { name, email, subject, message } = req.body;
 
@@ -26,8 +28,8 @@ router.post('/', async (req: Request, res: Response): Promise<void> => {
   }
 });
 
-// GET /api/contact - Get all contacts (admin)
-router.get('/', async (_req: Request, res: Response): Promise<void> => {
+// GET /api/contact - Get all contacts (admin only)
+router.get('/', adminAuthMiddleware, async (_req: Request, res: Response): Promise<void> => {
   try {
     const contacts = await Contact.find().sort({ createdAt: -1 });
     res.json({ success: true, data: contacts });

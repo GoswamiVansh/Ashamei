@@ -1,4 +1,5 @@
-import jwt from "jsonwebtoken";
+import jwt, { type SignOptions } from "jsonwebtoken";
+import env from "../config/env";
 
 export interface JwtPayload {
   _id: string;
@@ -7,51 +8,30 @@ export interface JwtPayload {
   role: "user" | "admin";
 }
 
-const getAtSecret = () => process.env.JWT_AT_SECRET || "default_at_secret";
-const getRtSecret = () => process.env.JWT_RT_SECRET || "default_rt_secret";
-
-export const signAccessToken = (payload: JwtPayload): Promise<string> => {
-  return new Promise((resolve, reject) => {
-    jwt.sign(
-      payload,
-      getAtSecret(),
-      { expiresIn: "15m" }, // short-lived access token
-      (err, token) => {
-        if (err || !token) return reject(err);
-        resolve(token);
-      }
-    );
+const sign = (payload: JwtPayload, secret: string, expiresIn: string): Promise<string> =>
+  new Promise((resolve, reject) => {
+    jwt.sign(payload, secret, { expiresIn } as SignOptions, (err, token) => {
+      if (err || !token) return reject(err);
+      resolve(token);
+    });
   });
-};
 
-export const signRefreshToken = (payload: JwtPayload): Promise<string> => {
-  return new Promise((resolve, reject) => {
-    jwt.sign(
-      payload,
-      getRtSecret(),
-      { expiresIn: "7d" }, // longer-lived refresh token
-      (err, token) => {
-        if (err || !token) return reject(err);
-        resolve(token);
-      }
-    );
-  });
-};
-
-export const verifyAccessToken = (token: string): Promise<JwtPayload> => {
-  return new Promise((resolve, reject) => {
-    jwt.verify(token, getAtSecret(), (err, decoded) => {
+const verify = (token: string, secret: string): Promise<JwtPayload> =>
+  new Promise((resolve, reject) => {
+    jwt.verify(token, secret, (err, decoded) => {
       if (err || !decoded) return reject(err);
       resolve(decoded as JwtPayload);
     });
   });
-};
 
-export const verifyRefreshToken = (token: string): Promise<JwtPayload> => {
-  return new Promise((resolve, reject) => {
-    jwt.verify(token, getRtSecret(), (err, decoded) => {
-      if (err || !decoded) return reject(err);
-      resolve(decoded as JwtPayload);
-    });
-  });
-};
+export const signAccessToken = (payload: JwtPayload): Promise<string> =>
+  sign(payload, env.jwtAccessSecret, env.accessTokenTtl);
+
+export const signRefreshToken = (payload: JwtPayload): Promise<string> =>
+  sign(payload, env.jwtRefreshSecret, env.refreshTokenTtl);
+
+export const verifyAccessToken = (token: string): Promise<JwtPayload> =>
+  verify(token, env.jwtAccessSecret);
+
+export const verifyRefreshToken = (token: string): Promise<JwtPayload> =>
+  verify(token, env.jwtRefreshSecret);
