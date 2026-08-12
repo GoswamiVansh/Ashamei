@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import Hero from '../components/Hero';
 import ActivityTimeline from '../components/ActivityTimeline';
@@ -8,13 +8,15 @@ import ScrollReveal from '../components/ScrollReveal';
 import { programs } from '../utils/data';
 
 const Home = () => {
+  const navigate = useNavigate();
+
   return (
     <main className="bg-white overflow-hidden">
       {/* Hero Section */}
       <Hero />
 
       {/* Our Core Activities Section — Premium Timeline with Framer Motion */}
-      <section className="py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+      <section className="pt-8 pb-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
         {/* Section Header */}
         <motion.div
           initial={{ opacity: 0, y: 30 }}
@@ -99,19 +101,23 @@ const Home = () => {
                   {
                     title: 'Preventive & Primary Healthcare Clinics',
                     desc: 'Operating fixed and mobile diagnostic screening camps across underserved rural districts.',
+                    slug: 'health-sector'
                   },
                   {
                     title: 'Remedial Education & Scholarship Grants',
                     desc: 'Supporting first-generation school learners with tuition assistance and digital hubs.',
+                    slug: 'research-development-education'
                   },
                   {
                     title: 'Revolving Micro-Loans for Women SHGs',
                     desc: 'Disbursing zero-interest advances and providing market linkage for rural artisans.',
+                    slug: 'livelihood-financial-inclusion'
                   },
                 ].map((point, index) => (
                   <div
                     key={index}
-                    className="flex items-start gap-4 p-4 rounded-2xl bg-white border border-gray-200/80 shadow-sm hover:shadow-md hover:border-orange-300/80 transition-all"
+                    onClick={() => navigate(`/programs/${point.slug}`)}
+                    className="flex items-start gap-4 p-4 rounded-2xl bg-white border border-gray-200/80 shadow-sm hover:shadow-md hover:border-orange-300/80 transition-all cursor-pointer"
                   >
                     <div className="w-7 h-7 rounded-lg bg-[#042F2E] text-orange-400 flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm font-bold text-sm">
                       ✓

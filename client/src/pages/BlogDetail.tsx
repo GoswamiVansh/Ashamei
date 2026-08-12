@@ -6,6 +6,8 @@ import BlogInteractionBar from "../components/Blog/BlogInteractionBar";
 import BlogComments from "../components/Blog/BlogComments";
 import SubscriptionBox from "../components/Blog/SubscriptionBox";
 import BlogCard from "../components/Blog/BlogCard";
+import { API_BASE } from "../utils/config";
+import resolveMediaUrl from "../utils/mediaUrl";
 
 const BlogDetail = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -21,7 +23,7 @@ const BlogDetail = () => {
     const fetchPost = async () => {
       setLoading(true);
       try {
-        const res = await fetch(`http://localhost:5000/api/blogs/${slug}`);
+        const res = await fetch(`${API_BASE}/blogs/${slug}`);
         const data = await res.json();
         
         if (data && data._id) {
@@ -30,7 +32,7 @@ const BlogDetail = () => {
           // Fetch related posts (by category)
           try {
             const relatedRes = await fetch(
-              `http://localhost:5000/api/blogs?category=${encodeURIComponent(data.category)}&limit=4`
+              `${API_BASE}/blogs?category=${encodeURIComponent(data.category)}&limit=4`
             );
             const relatedData = await relatedRes.json();
             if (relatedData.data) {
@@ -98,7 +100,7 @@ const BlogDetail = () => {
     ? post.featuredImage 
     : post.featuredImage?.url || (post as any).image || '/placeholder.jpg';
 
-  const fullImageUrl = imageUrl.startsWith('http') ? imageUrl : `http://localhost:5000${imageUrl}`;
+  const fullImageUrl = resolveMediaUrl(imageUrl);
 
   return (
     <div className="min-h-screen bg-[#F9FAFB] font-sans pt-20 pb-20">

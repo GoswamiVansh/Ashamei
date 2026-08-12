@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, FileText, CheckCircle, XCircle } from "lucide-react";
 import { DEFAULT_BLOG_BANNER, type BlogBanner } from "./constants";
 import resolveMediaUrl from "../../utils/mediaUrl";
-
-const API_BASE = "http://localhost:5000/api";
+import { API_BASE } from "../../utils/config";
 
 type BannerField = keyof BlogBanner;
 

@@ -1,4 +1,5 @@
-import React, { createContext, ReactNode, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, type ReactNode } from "react";
+import { API_BASE } from "../utils/config";
 
 export type User = {
   _id: string;
@@ -25,7 +26,7 @@ export const ContextProvider = ({ children }: { children: ReactNode }) => {
 
   const fetchUser = async () => {
     try {
-      const response = await fetch("http://localhost:5000/api/auth/me", {
+      const response = await fetch(`${API_BASE}/auth/me`, {
         credentials: "include",
       });
       const data = await response.json();
@@ -41,7 +42,7 @@ export const ContextProvider = ({ children }: { children: ReactNode }) => {
 
   const logout = async () => {
     try {
-      await fetch("http://localhost:5000/api/auth/logout", { 
+      await fetch(`${API_BASE}/auth/logout`, { 
         method: "POST",
         credentials: "include" 
       });

@@ -4,9 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import AdminBlogs from '../components/Blog/AdminBlogs';
 import AdminBlogBanner from '../components/Blog/AdminBlogBanner';
 import { useUser } from '../context/userContext';
-
-// API Base URL
-const API_BASE_URL = 'http://localhost:5000/api/admin';
+import { API_BASE } from '../utils/config';
 
 // Interfaces
 interface ReelItem {
@@ -145,19 +143,20 @@ const initialReviews: ReviewItem[] = [
 
 const AdminDashboard: React.FC = () => {
   const navigate = useNavigate();
-  const { user, isLoading: userLoading } = useUser();
+  const { user, isLoading: userLoading, logout } = useUser();
   
-  // Bypass manual login by defaulting to true, since route protection handles it
-  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(true);
-  
-  const [loginEmail, setLoginEmail] = useState('admin@ashamei.org');
-  const [loginPassword, setLoginPassword] = useState('Ashamei@2026');
-  const [loginError, setLoginError] = useState<string | null>(null);
-
   const [activeTab, setActiveTab] = useState<'reels' | 'resources' | 'reviews' | 'blogs' | 'blogBanner'>('reels');
   const [reels, setReels] = useState<ReelItem[]>(initialReels);
   const [resources, setResources] = useState<ResourceItem[]>(initialResources);
   const [reviews, setReviews] = useState<ReviewItem[]>(initialReviews);
+  const [blogs, setBlogs] = useState<BlogItem[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Modal States
+  const [showModal, setShowModal] = useState(false);
+  const [modalMode, setModalMode] = useState<'create' | 'edit'>('create');
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!userLoading) {
@@ -176,15 +175,6 @@ const AdminDashboard: React.FC = () => {
       </div>
     );
   }
-
-  const [blogs, setBlogs] = useState<BlogItem[]>([]);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  // Modal States
-  const [showModal, setShowModal] = useState(false);
-  const [modalMode, setModalMode] = useState<'create' | 'edit'>('create');
-  const [editingId, setEditingId] = useState<string | null>(null);
 
   // Form State
   const [reelForm, setReelForm] = useState<ReelItem>({
@@ -238,10 +228,10 @@ const AdminDashboard: React.FC = () => {
     const fetchAll = async () => {
       try {
         const [reelsRes, resRes, revRes, blogRes] = await Promise.all([
-          fetch(`${API_BASE_URL}/reels`, { credentials: 'include' }).catch(() => null),
-          fetch(`${API_BASE_URL}/resources`, { credentials: 'include' }).catch(() => null),
-          fetch(`${API_BASE_URL}/reviews`, { credentials: 'include' }).catch(() => null),
-          fetch(`${API_BASE_URL}/blogs`, { credentials: 'include' }).catch(() => null),
+          fetch(`${API_BASE}/admin/reels`, { credentials: 'include' }).catch(() => null),
+          fetch(`${API_BASE}/admin/resources`, { credentials: 'include' }).catch(() => null),
+          fetch(`${API_BASE}/admin/reviews`, { credentials: 'include' }).catch(() => null),
+          fetch(`${API_BASE}/admin/blogs`, { credentials: 'include' }).catch(() => null),
         ]);
 
         if (reelsRes && reelsRes.ok) {
@@ -272,26 +262,6 @@ const AdminDashboard: React.FC = () => {
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    // Verify credentials against foundation admin keys
-    if (
-      (loginEmail.trim().toLowerCase() === 'admin@ashamei.org' || loginEmail.trim().toLowerCase() === 'admin') &&
-      (loginPassword === 'Ashamei@2026' || loginPassword === 'admin123')
-    ) {
-      sessionStorage.setItem('ashamei_admin_auth', 'true');
-      setIsLoggedIn(true);
-      setLoginError(null);
-    } else {
-      setLoginError('Invalid institutional credentials. Please verify your email & access key.');
-    }
-  };
-
-  const handleLogout = () => {
-    sessionStorage.removeItem('ashamei_admin_auth');
-    setIsLoggedIn(false);
-    navigate('/');
-  };
 
   /* ------------------------------------------------------------------------ */
   /*                               CRUD HANDLERS                              */
@@ -336,7 +306,7 @@ const AdminDashboard: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    const endpoint = `${API_BASE_URL}/${activeTab}`;
+    const endpoint = `${API_BASE}/admin/${activeTab}`;
     const payload = activeTab === 'reels' ? reelForm : activeTab === 'resources' ? resourceForm : activeTab === 'blogs' ? blogForm : reviewForm;
 
     try {
@@ -360,7 +330,7 @@ const AdminDashboard: React.FC = () => {
           const formData = new FormData();
           formData.append('slug', blogForm.slug || blogForm.title.toLowerCase().replace(/ /g, '-').replace(/[^\w-]+/g, ''));
           formData.append('title', blogForm.title);
-          formData.append('author', blogForm.author);
+          formData.append('author', JSON.stringify(blogForm.author));
           formData.append('date', blogForm.date || new Date().toLocaleDateString());
           formData.append('category', blogForm.category);
           formData.append('readTime', blogForm.readTime);
@@ -418,7 +388,7 @@ const AdminDashboard: React.FC = () => {
           const formData = new FormData();
           formData.append('slug', blogForm.slug || blogForm.title.toLowerCase().replace(/ /g, '-').replace(/[^\w-]+/g, ''));
           formData.append('title', blogForm.title);
-          formData.append('author', blogForm.author);
+          formData.append('author', JSON.stringify(blogForm.author));
           formData.append('date', blogForm.date || new Date().toLocaleDateString());
           formData.append('category', blogForm.category);
           formData.append('readTime', blogForm.readTime);
@@ -464,7 +434,7 @@ const AdminDashboard: React.FC = () => {
   const handleDelete = async (id?: string) => {
     if (!id || !window.confirm(`Are you sure you want to delete this ${activeTab.slice(0, -1)}?`)) return;
     try {
-      await fetch(`${API_BASE_URL}/${activeTab}/${id}`, { method: 'DELETE' }).catch(() => null);
+      await fetch(`${API_BASE}/admin/${activeTab}/${id}`, { method: 'DELETE', credentials: 'include' }).catch(() => null);
     } catch (e) {}
 
     if (activeTab === 'reels') setReels(prev => prev.filter(item => item._id !== id));
@@ -482,84 +452,7 @@ const AdminDashboard: React.FC = () => {
   const filteredReviews = reviews.filter(r => r.name?.toLowerCase().includes(searchQuery.toLowerCase()) || r.organization?.toLowerCase().includes(searchQuery.toLowerCase()) || r.comment?.toLowerCase().includes(searchQuery.toLowerCase()));
   const filteredBlogs = blogs.filter(b => b.title?.toLowerCase().includes(searchQuery.toLowerCase()) || b.author?.fullname?.toLowerCase().includes(searchQuery.toLowerCase()) || b.category?.toLowerCase().includes(searchQuery.toLowerCase()));
 
-  // If not logged in, render Light-Theme Secure Login Screen
-  if (!isLoggedIn) {
-    return (
-      <main className="min-h-screen bg-gradient-to-b from-slate-100 via-white to-slate-100 flex items-center justify-center pt-28 pb-20 px-4">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="max-w-md w-full bg-white border border-slate-200/90 rounded-3xl p-8 shadow-2xl shadow-slate-200 relative overflow-hidden"
-        >
-          {/* Subtle top orange accent bar */}
-          <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-orange-500 via-amber-500 to-teal-600" />
 
-          <div className="text-center mb-6 pt-2">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-50 border border-orange-200 text-orange-700 text-xs font-extrabold uppercase tracking-widest mb-3 shadow-xs">
-              <span>🔒 Institutional Security</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              Ashamei Admin Portal
-            </h1>
-            <p className="text-xs text-slate-500 mt-1.5">
-              Authorized access for statutory content, field dispatches & reviews management.
-            </p>
-          </div>
-
-          <form onSubmit={handleLoginSubmit} className="space-y-4">
-            {loginError && (
-              <div className="bg-red-50 border border-red-200 text-red-600 text-xs p-3 rounded-xl font-bold text-center animate-shake">
-                {loginError}
-              </div>
-            )}
-
-            <div>
-              <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Institutional Email ID</label>
-              <input
-                type="text"
-                required
-                value={loginEmail}
-                onChange={(e) => setLoginEmail(e.target.value)}
-                placeholder="admin@ashamei.org"
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white transition-all shadow-xs font-medium"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Security Access Key</label>
-              <input
-                type="password"
-                required
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                placeholder="••••••••••••"
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white transition-all shadow-xs font-medium"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="w-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold py-3.5 rounded-xl shadow-lg shadow-orange-500/25 transition-all text-sm tracking-wide mt-2"
-            >
-              Sign In to Control Center
-            </button>
-          </form>
-
-          {/* Credentials Info Note box */}
-          <div className="mt-6 pt-5 border-t border-slate-100 text-center">
-            <p className="text-[11px] font-extrabold uppercase tracking-widest text-orange-600 mb-1.5">
-              🔑 Default Authorized Credentials
-            </p>
-            <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-xs space-y-1 text-slate-600">
-              <div><strong className="text-slate-900 font-extrabold">Email:</strong> admin@ashamei.org</div>
-              <div><strong className="text-slate-900 font-extrabold">Password:</strong> Ashamei@2026</div>
-            </div>
-          </div>
-        </motion.div>
-      </main>
-    );
-  }
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-800 pt-24 pb-20 px-4 sm:px-6 lg:px-8">
@@ -612,7 +505,7 @@ const AdminDashboard: React.FC = () => {
             </div>
 
             <button
-              onClick={handleLogout}
+              onClick={logout}
               title="Sign Out"
               className="bg-white hover:bg-red-50 text-red-600 border border-red-200 font-extrabold px-4 py-4 rounded-2xl text-xs flex items-center gap-1.5 transition-colors shadow-sm"
             >

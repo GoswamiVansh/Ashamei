@@ -8,6 +8,7 @@ import type { BlogPost } from "../components/Blog/types";
 import { PostStatus } from "../components/Blog/types";
 
 import { useUser } from "../context/userContext";
+import { API_BASE } from "../utils/config";
 
 const MyBlogs = () => {
   const navigate = useNavigate();
@@ -47,7 +48,7 @@ const MyBlogs = () => {
       }
 
       // Fetch user's own blogs using withCredentials
-      const res = await fetch(`http://localhost:5000/api/blogs/me?${queryParams}`, {
+      const res = await fetch(`${API_BASE}/blogs/me?${queryParams}`, {
         credentials: "include",
       });
       const data = await res.json();
@@ -79,7 +80,7 @@ const MyBlogs = () => {
     if (!deleteModal.id) return;
     
     try {
-      const res = await fetch(`http://localhost:5000/api/blogs/${deleteModal.id}`, {
+      const res = await fetch(`${API_BASE}/blogs/${deleteModal.id}`, {
         method: "DELETE",
         credentials: "include",
       });

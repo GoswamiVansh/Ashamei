@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Send, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
+import { API_BASE } from "../../utils/config";
 
 const SubscriptionBox = () => {
   const [email, setEmail] = useState("");
@@ -12,7 +13,7 @@ const SubscriptionBox = () => {
 
     setStatus("loading");
     try {
-      const res = await fetch("http://localhost:5000/api/blogs/subscribe", {
+      const res = await fetch(`${API_BASE}/blogs/subscribe`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),

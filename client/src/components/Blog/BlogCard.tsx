@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Calendar, Clock, Edit, Trash2, ArrowUpRight } from "lucide-react";
 import type { BlogPost } from "./types";
+import resolveMediaUrl from "../../utils/mediaUrl";
 import BlogInteractionBar from "./BlogInteractionBar";
 import getStatusColor from "../../utils/getStatusColor";
 
@@ -59,7 +60,7 @@ const BlogCard = ({ post, isAdmin, onEdit, onDelete }: BlogCardProps) => {
         className="relative block aspect-[16/10] overflow-hidden rounded-t-2xl"
       >
         <img
-          src={imageUrl.startsWith('http') ? imageUrl : `http://localhost:5000${imageUrl}`}
+          src={resolveMediaUrl(imageUrl)}
           alt={post.title}
           className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700 ease-out"
           onError={(e) => {

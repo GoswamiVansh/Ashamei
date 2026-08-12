@@ -1,4 +1,7 @@
 import React, { useState, useRef, useCallback, useEffect, memo } from 'react';
+import { Play, Pause, Volume2, VolumeX, Maximize2, X, AlertCircle } from 'lucide-react';
+import { API_BASE } from '../utils/config';
+import resolveMediaUrl from '../utils/mediaUrl';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Autoplay } from 'swiper/modules';
 import type { Swiper as SwiperType } from 'swiper';
@@ -85,14 +88,14 @@ const VideoCard: React.FC<VideoCardProps> = memo(({ thumbnailUrl, videoUrl, exte
       {/* Video or Thumbnail */}
       {videoUrl ? (
         <video
-          src={videoUrl.startsWith('http') ? videoUrl : `http://localhost:5000${videoUrl}`}
+          src={resolveMediaUrl(videoUrl)}
           muted
           autoPlay
           loop
           playsInline
           crossOrigin="anonymous"
           preload="metadata"
-          poster={thumbnailUrl?.startsWith('http') ? thumbnailUrl : `http://localhost:5000${thumbnailUrl}`}
+          poster={resolveMediaUrl(thumbnailUrl)}
           style={{
             width: "100%",
             height: "100%",
@@ -103,7 +106,7 @@ const VideoCard: React.FC<VideoCardProps> = memo(({ thumbnailUrl, videoUrl, exte
         />
       ) : (
         <img
-          src={thumbnailUrl?.startsWith('http') ? thumbnailUrl : `http://localhost:5000${thumbnailUrl}`}
+          src={resolveMediaUrl(thumbnailUrl)}
           alt={title || "Reel"}
           loading="lazy"
           style={{
@@ -391,8 +394,8 @@ const ReelsModal: React.FC<ReelsModalProps> = ({ videos, startIndex, onClose }) 
             {video.videoUrl ? (
               <video
                 ref={(el) => { videoRefs.current[idx] = el; }}
-                src={video.videoUrl.startsWith('http') ? video.videoUrl : `http://localhost:5000${video.videoUrl}`}
-                poster={video.thumbnailUrl?.startsWith('http') ? video.thumbnailUrl : `http://localhost:5000${video.thumbnailUrl}`}
+                src={resolveMediaUrl(video.videoUrl)}
+                poster={resolveMediaUrl(video.thumbnailUrl)}
                 loop
                 playsInline
                 muted={isMuted}
@@ -412,7 +415,7 @@ const ReelsModal: React.FC<ReelsModalProps> = ({ videos, startIndex, onClose }) 
                 style={{
                   width: '100%',
                   height: '100%',
-                  backgroundImage: `url(${video.thumbnailUrl?.startsWith('http') ? video.thumbnailUrl : `http://localhost:5000${video.thumbnailUrl}`})`,
+                  backgroundImage: `url(${resolveMediaUrl(video.thumbnailUrl)})`,
                   backgroundSize: 'cover',
                   backgroundPosition: 'center',
                   display: 'flex',
@@ -618,7 +621,7 @@ const InitiativeReels: React.FC = () => {
   const swiperRef = useRef<SwiperType | null>(null);
 
   useEffect(() => {
-    fetch('http://localhost:5000/api/admin/reels')
+    fetch(`${API_BASE}/admin/reels`)
       .then((res) => res.json())
       .then((data) => {
         if (data.success && data.data && data.data.length > 0) {

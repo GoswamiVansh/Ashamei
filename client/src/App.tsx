@@ -70,22 +70,33 @@ const AnimatedRoutes = () => {
         <Route path="/myblogs" element={<PageTransition><MyBlogs /></PageTransition>} />
         <Route path="/profile" element={<PageTransition><Profile /></PageTransition>} />
         <Route path="/admin" element={<PageTransition><AdminDashboard /></PageTransition>} />
-        <Route path="/login" element={<PageTransition><Login /></PageTransition>} />
-        <Route path="/signup" element={<PageTransition><Signup /></PageTransition>} />
+        <Route path="/login" element={<PageTransition><Login defaultIsLogin={true} /></PageTransition>} />
+        <Route path="/signup" element={<PageTransition><Login defaultIsLogin={false} /></PageTransition>} />
       </Routes>
     </AnimatePresence>
   );
 };
 
 
+const AppLayout = () => {
+  const location = useLocation();
+  const isAuthPage = location.pathname === '/login' || location.pathname === '/signup';
+
+  return (
+    <>
+      <ScrollToTop />
+      {!isAuthPage && <Navbar />}
+      <AnimatedRoutes />
+      {!isAuthPage && <Footer />}
+    </>
+  );
+};
+
 function App() {
   return (
     <ContextProvider>
       <Router>
-        <ScrollToTop />
-        <Navbar />
-        <AnimatedRoutes />
-        <Footer />
+        <AppLayout />
       </Router>
     </ContextProvider>
   );

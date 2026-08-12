@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Plus, Search, Eye, CheckCircle, XCircle, Trash2, Star, Edit, ChevronRight, X, AlertCircle, Loader2 } from "lucide-react";
 import type { BlogPost } from "../../components/Blog/types";
 import { PostStatus } from "../../components/Blog/types";
+import { API_BASE } from "../../utils/config";
 import Pagination from "../../components/Pagination";
 import getStatusColor from "../../utils/getStatusColor";
 
@@ -30,7 +31,7 @@ const AdminBlogs = () => {
       
       if (search) queryParams.append("search", search);
 
-      const res = await fetch(`http://localhost:5000/api/admin/blogs?${queryParams}`, {
+      const res = await fetch(`${API_BASE}/admin/blogs?${queryParams}`, {
         credentials: "include",
       });
       const data = await res.json();
@@ -57,7 +58,7 @@ const AdminBlogs = () => {
     setActionLoading(true);
     try {
       if (action === "delete") {
-        await fetch(`http://localhost:5000/api/admin/blogs/${id}`, { 
+        await fetch(`${API_BASE}/admin/blogs/${id}`, { 
           method: "DELETE",
           credentials: "include",
         });
@@ -65,7 +66,7 @@ const AdminBlogs = () => {
         const formData = new FormData();
         formData.append("data", JSON.stringify(updates));
         
-        await fetch(`http://localhost:5000/api/admin/blogs/${id}`, {
+        await fetch(`${API_BASE}/admin/blogs/${id}`, {
           method: "PATCH",
           credentials: "include",
           body: formData,

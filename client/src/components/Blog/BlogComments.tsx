@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { MessageCircle, Loader2 } from "lucide-react";
+import { useUser } from "../../context/userContext";
+import { API_BASE } from "../../utils/config";
 
 interface Comment {
   _id: string;
@@ -29,8 +31,6 @@ const getAvatarColor = (name: string) => {
   return colors[charCodeSum % colors.length];
 };
 
-import { useUser } from "../../context/userContext";
-
 // ...
 
 const BlogComments = ({ blogId }: BlogCommentsProps) => {
@@ -54,7 +54,7 @@ const BlogComments = ({ blogId }: BlogCommentsProps) => {
       setLoading(true);
     }
     try {
-      const url = new URL(`http://localhost:5000/api/blogs/${blogId}/comments`);
+      const url = new URL(`${API_BASE}/blogs/${blogId}/comments`);
       if (cursor && isLoadMore) {
         url.searchParams.append("cursor", cursor);
       }
@@ -112,7 +112,7 @@ const BlogComments = ({ blogId }: BlogCommentsProps) => {
 
     setIsSubmitting(true);
     try {
-      const res = await fetch(`http://localhost:5000/api/blogs/${blogId}/comment`, {
+      const res = await fetch(`${API_BASE}/blogs/${blogId}/comment`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",

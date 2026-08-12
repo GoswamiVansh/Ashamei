@@ -4,6 +4,7 @@ import type { BlogPost } from "./types";
 import { toast } from "react-hot-toast";
 
 import { useUser } from "../../context/userContext";
+import { API_BASE } from "../../utils/config";
 
 interface BlogInteractionBarProps {
   post: BlogPost;
@@ -33,7 +34,7 @@ const BlogInteractionBar = ({
     setLikeCount(prev => isLiked ? prev - 1 : prev + 1);
 
     try {
-      const res = await fetch(`http://localhost:5000/api/blogs/${post._id}/like`, {
+      const res = await fetch(`${API_BASE}/blogs/${post._id}/like`, {
         method: "POST",
         credentials: "include",
       });

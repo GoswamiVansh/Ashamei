@@ -12,7 +12,7 @@ import { useUser } from "../context/userContext";
 import { DEFAULT_BLOG_BANNER, type BlogBanner } from "../components/Blog/constants";
 import type { BlogPost } from "../components/Blog/types";
 
-const API_BASE = "http://localhost:5000/api";
+import { API_BASE } from "../utils/config";
 const LIMIT = 9; // 3 rows of 3 on desktop
 
 const Blogs = () => {

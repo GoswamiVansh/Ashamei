@@ -4,7 +4,7 @@ import { Camera, Check, FileText, ShieldCheck, User as UserIcon } from 'lucide-r
 import { useUser } from '../context/userContext';
 import resolveMediaUrl from '../utils/mediaUrl';
 
-const API_BASE = 'http://localhost:5000/api';
+import { API_BASE } from '../utils/config';
 
 const Profile = () => {
   const navigate = useNavigate();

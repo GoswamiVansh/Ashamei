@@ -7,6 +7,8 @@ import ConfirmationModal from "../components/ConfirmationModal";
 import { useUser } from "../context/userContext";
 import type { BlogPost, ImpactPillar } from "../components/Blog/types";
 import { PostStatus } from "../components/Blog/types";
+import { API_BASE } from "../utils/config";
+import resolveMediaUrl from "../utils/mediaUrl";
 
 const AddBlog = () => {
   const navigate = useNavigate();
@@ -45,8 +47,8 @@ const AddBlog = () => {
     initialPreview = (editPost as any).image;
   }
   
-  if (initialPreview && !initialPreview.startsWith('http')) {
-    initialPreview = `http://localhost:5000${initialPreview}`;
+  if (initialPreview) {
+    initialPreview = resolveMediaUrl(initialPreview);
   }
   
   const [imagePreview, setImagePreview] = useState<string | null>(initialPreview);
@@ -117,8 +119,8 @@ const AddBlog = () => {
       formData.append("data", JSON.stringify(payload));
 
       const url = editPost 
-        ? `http://localhost:5000/api/blogs/${editPost._id}`
-        : "http://localhost:5000/api/blogs";
+        ? `${API_BASE}/blogs/${editPost._id}`
+        : `${API_BASE}/blogs`;
         
       const res = await fetch(url, {
         method: editPost ? "PUT" : "POST",

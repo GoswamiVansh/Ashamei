@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import type { Program } from '../types';
 
@@ -9,6 +9,14 @@ interface ProgramCardProps {
 
 const ProgramCard = ({ program, index }: ProgramCardProps) => {
   const formattedIndex = (index + 1).toString().padStart(2, '0');
+  const navigate = useNavigate();
+
+  const handleCardClick = (e: React.MouseEvent) => {
+    if ((e.target as HTMLElement).closest('a, button')) {
+      return;
+    }
+    navigate(`/programs/${program.slug}`);
+  };
 
   return (
     <motion.article
@@ -16,7 +24,8 @@ const ProgramCard = ({ program, index }: ProgramCardProps) => {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-80px' }}
       transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: index * 0.1 }}
-      className="group relative bg-white rounded-3xl border border-gray-200/80 p-6 sm:p-8 md:p-10 shadow-lg hover:shadow-2xl hover:border-orange-300/80 transition-all duration-500 overflow-hidden"
+      onClick={handleCardClick}
+      className="group relative bg-white rounded-3xl border border-gray-200/80 p-6 sm:p-8 md:p-10 shadow-lg hover:shadow-2xl hover:border-orange-300/80 transition-all duration-500 overflow-hidden cursor-pointer"
     >
       {/* Subtle top accent bar */}
       <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-orange-500 via-amber-500 to-teal-700 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
@@ -108,7 +117,7 @@ const ProgramCard = ({ program, index }: ProgramCardProps) => {
           {/* Action Links: Read More & Donate */}
           <div className="pt-6 border-t border-gray-100 flex flex-wrap items-center justify-between gap-4">
             <Link
-              to={`/programs#${program.slug}`}
+              to={`/programs/${program.slug}`}
               className="inline-flex items-center gap-2 bg-[#042F2E] hover:bg-orange-600 text-white font-bold px-6 py-3.5 rounded-xl shadow-md hover:shadow-lg transition-all text-sm tracking-wide group/btn"
             >
               <span>Read Full Program Details</span>

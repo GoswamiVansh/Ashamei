@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import type { Program } from '../types';
 
@@ -70,7 +70,7 @@ const mobileImageVariants = {
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.7, ease: EASE },
+    transition: { duration: 0.4, ease: EASE },
   },
 };
 
@@ -79,7 +79,7 @@ const mobileContentVariants = {
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.7, ease: EASE },
+    transition: { duration: 0.4, ease: EASE },
   },
 };
 
@@ -92,17 +92,26 @@ interface ActivityRowProps {
 const ActivityRow = ({ program, index }: ActivityRowProps) => {
   const formattedIndex = (index + 1).toString().padStart(2, '0');
   const isFirst = index === 0;
+  const navigate = useNavigate();
+
+  const handleRowClick = (e: React.MouseEvent) => {
+    if ((e.target as HTMLElement).closest('a, button')) {
+      return;
+    }
+    navigate(`/programs/${program.slug}`);
+  };
 
   return (
     <motion.div
-      className="relative"
+      className="relative cursor-pointer"
+      onClick={handleRowClick}
       variants={rowVariants}
       initial={isFirst ? 'visible' : 'hidden'}
       whileInView="visible"
       viewport={{
         once: true,
-        amount: 0.3,
-        margin: '0px 0px -120px 0px',
+        amount: 0.1,
+        margin: '0px 0px 0px 0px',
       }}
     >
       {/* ─── DESKTOP / TABLET: 3‑column grid ─── */}
@@ -204,7 +213,7 @@ const ActivityRow = ({ program, index }: ActivityRowProps) => {
               </Link>
 
               <Link
-                to={`/programs#${program.slug}`}
+                to={`/programs/${program.slug}`}
                 className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#042F2E] hover:bg-teal-900 text-white font-bold px-4 sm:px-5 py-3 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 text-xs sm:text-sm group/link text-center border border-[#042F2E]"
               >
                 <span>Learn More</span>
@@ -308,7 +317,7 @@ const ActivityRow = ({ program, index }: ActivityRowProps) => {
               </Link>
 
               <Link
-                to={`/programs#${program.slug}`}
+                to={`/programs/${program.slug}`}
                 className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#042F2E] text-white font-bold px-3 py-2.5 rounded-xl shadow-md text-xs text-center border border-[#042F2E]"
               >
                 <span>Learn More</span>
