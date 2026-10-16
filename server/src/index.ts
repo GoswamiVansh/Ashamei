@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -30,24 +32,50 @@ app.disable('x-powered-by');
 
 app.use(
   helmet({
-    // The API serves JSON and uploaded media, never HTML, so COEP would only
-    // block the site from embedding these images cross-origin.
+    // COEP would only block the site from embedding these images cross-origin.
     crossOriginEmbedderPolicy: false,
     crossOriginResourcePolicy: { policy: 'cross-origin' },
+    // Tuned to the SPA this server also serves. /uploads overrides it below
+    // with a sandboxed policy of its own.
     contentSecurityPolicy: {
       directives: {
-        defaultSrc: ["'none'"],
-        imgSrc: ["'self'", 'data:'],
-        mediaSrc: ["'self'"],
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        // React, framer-motion and gsap write inline styles.
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        // Admins paste external image/video URLs (Unsplash, CDNs) into posts.
+        imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+        mediaSrc: ["'self'", 'blob:', 'https:'],
+        fontSrc: ["'self'", 'data:'],
+        connectSrc: ["'self'"],
+        objectSrc: ["'none'"],
         frameAncestors: ["'none'"],
-        sandbox: ['allow-downloads'],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+        // TLS is terminated upstream; upgrading would break plain-http local runs.
+        upgradeInsecureRequests: null,
       },
     },
   })
 );
 app.use(compression());
 
-const allowedOrigins = env.corsOrigins;
+// Vite content-hashes everything in dist/assets, so those bytes never change
+// behind a URL and can be cached for a year. Everything else in dist/ came
+// from public/ and keeps its name across deploys, so it revalidates hourly.
+// `index: false` hands `/` to the SPA catch-all, which serves index.html
+// uncached — it names the hashed files, so it must never be stale.
+const clientIndex = path.join(env.clientDist, 'index.html');
+const serveClient = fs.existsSync(clientIndex);
+
+if (serveClient) {
+  app.use('/assets', express.static(path.join(env.clientDist, 'assets'), { immutable: true, maxAge: '1y' }));
+  app.use(express.static(env.clientDist, { index: false, maxAge: '1h' }));
+}
+
+// The SPA calls the API on its own origin when served from here, and browsers
+// still send Origin on same-origin POSTs.
+const allowedOrigins = [...env.corsOrigins, env.publicUrl].filter(Boolean);
 
 app.use(
   cors({
@@ -132,6 +160,17 @@ app.use((err: unknown, _req: express.Request, res: express.Response, next: expre
   return next(err);
 });
 
+// Unknown API, upload and asset paths stay real 404s; the catch-all below must
+// never answer them with index.html.
+app.use(['/api', '/uploads', '/assets'], notFoundHandler);
+
+// SPA catch-all: every other GET is a client-side route.
+if (serveClient) {
+  app.get('*', (_req, res) => {
+    res.sendFile(clientIndex);
+  });
+}
+
 app.use(notFoundHandler);
 app.use(errorHandler);
 
@@ -141,6 +180,7 @@ const startServer = async () => {
   const server = app.listen(env.port, () => {
     console.log(`🚀 Ashamei Foundation API running on port ${env.port} [${env.nodeEnv}]`);
     console.log(`📡 Health check: /api/health`);
+    console.log(serveClient ? `🖥️  Serving client from ${env.clientDist}` : '🖥️  No client build found — API only.');
     if (env.isProduction && allowedOrigins.length === 0) {
       console.warn('⚠️  CORS_ORIGINS is empty — browsers will be blocked from calling this API.');
     }

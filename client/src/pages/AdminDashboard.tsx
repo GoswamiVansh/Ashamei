@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import AdminBlogs from '../components/Blog/AdminBlogs';
 import AdminBlogBanner from '../components/Blog/AdminBlogBanner';
 import { useUser } from '../context/userContext';
-import { API_BASE } from '../utils/config';
+import { API_BASE, resolveMediaUrl } from '../utils/config';
 
 // Interfaces
 interface ReelItem {
@@ -625,7 +625,7 @@ const AdminDashboard: React.FC = () => {
                   {filteredReels.map((reel) => (
                     <tr key={reel._id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="p-4 pl-6 flex items-center gap-4">
-                        <img src={reel.thumbnailUrl?.startsWith('http') ? reel.thumbnailUrl : `http://localhost:5000${reel.thumbnailUrl}`} alt={reel.title} className="w-14 h-20 rounded-xl object-cover border border-slate-200 flex-shrink-0 shadow-sm" />
+                        <img src={resolveMediaUrl(reel.thumbnailUrl)} alt={reel.title} className="w-14 h-20 rounded-xl object-cover border border-slate-200 flex-shrink-0 shadow-sm" />
                         <div>
                           <div className="font-black text-slate-900 text-base">{reel.title}</div>
                           <div className="text-xs font-semibold text-slate-400 mt-0.5">{reel._id}</div>
@@ -817,7 +817,7 @@ const AdminDashboard: React.FC = () => {
                   {filteredBlogs.map((blog) => (
                     <tr key={blog._id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="p-4 pl-6 max-w-md flex items-center gap-4">
-                        {blog.image && <img src={blog.image.startsWith('http') ? blog.image : `http://localhost:5000${blog.image}`} alt={blog.title} className="w-16 h-16 rounded-xl object-cover border border-slate-200 shadow-sm flex-shrink-0" />}
+                        {blog.image && <img src={resolveMediaUrl(blog.image)} alt={blog.title} className="w-16 h-16 rounded-xl object-cover border border-slate-200 shadow-sm flex-shrink-0" />}
                         <div>
                           <div className="font-black text-slate-900 text-base leading-snug mb-1">{blog.title}</div>
                           <p className="text-xs text-slate-500 font-bold">By {blog.author?.fullname}</p>

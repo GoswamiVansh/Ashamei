@@ -63,6 +63,13 @@ export const env = {
   uploadDir: process.env.UPLOAD_DIR || path.join(__dirname, '../../uploads'),
   maxUploadBytes: Number(process.env.MAX_UPLOAD_MB || 25) * 1024 * 1024,
 
+  /**
+   * Built client (vite's dist/). Resolves to client/dist from both src/config
+   * and dist/config, so the repo layout and the Docker image agree. When it is
+   * absent the server runs API-only.
+   */
+  clientDist: process.env.CLIENT_DIST || path.join(__dirname, '../../../client/dist'),
+
   /** Cookie domain, e.g. ".ashamei.in" when the API and site share a parent domain. */
   cookieDomain: process.env.COOKIE_DOMAIN || undefined,
 
