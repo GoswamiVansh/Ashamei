@@ -621,7 +621,7 @@ const InitiativeReels: React.FC = () => {
   const swiperRef = useRef<SwiperType | null>(null);
 
   useEffect(() => {
-    fetch(`${API_BASE}/admin/reels`)
+    fetch(`${API_BASE}/reels`)
       .then((res) => res.json())
       .then((data) => {
         if (data.success && data.data && data.data.length > 0) {

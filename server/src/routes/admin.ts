@@ -228,6 +228,9 @@ let inMemoryBlogs = [
 
 const isDbConnected = () => mongoose.connection.readyState === 1;
 
+/** The public GET /api/reels serves this same list when MongoDB is down, so admin edits show up there too. */
+export const getFallbackReels = () => inMemoryReels;
+
 /* ========================================================================== */
 /*                                REELS CRUD                                  */
 /* ========================================================================== */
