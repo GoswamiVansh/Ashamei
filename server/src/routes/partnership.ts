@@ -1,3 +1,4 @@
+import { isNonEmptyString, isValidEmail } from '../middleware/validation';
 import { Router, Request, Response } from 'express';
 import Partnership from '../models/Partnership';
 import { adminAuthMiddleware } from '../middlewares/authMiddleware';
@@ -10,7 +11,7 @@ router.post('/', writeLimiter, async (req: Request, res: Response): Promise<void
   try {
     const { orgName, orgType, contactName, email, phone, website, focusAreas, scope, message } = req.body;
 
-    if (!orgName || !orgType || !contactName || !email || !phone || !scope) {
+    if (![orgName, orgType, contactName, email, phone, scope].every(value => isNonEmptyString(value) && value.length <= 10000) || !isValidEmail(email)) {
       res.status(400).json({ success: false, error: 'Required fields: orgName, orgType, contactName, email, phone, scope' });
       return;
     }

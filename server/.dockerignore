@@ -1,0 +1,25 @@
+# Host dependencies are built for the host OS. Copying them over the ones
+# `npm ci` installs inside the image is the classic cause of native-module
+# failures on Alpine — let the image install its own.
+node_modules
+**/node_modules
+
+# Build output is produced inside the image.
+dist
+build
+
+# Secrets must never end up in an image layer.
+.env
+.env.*
+!.env.example
+
+# Runtime data belongs on a mounted volume, not in the image.
+uploads
+
+.git
+.gitignore
+.dockerignore
+Dockerfile
+*.log
+npm-debug.log*
+.DS_Store

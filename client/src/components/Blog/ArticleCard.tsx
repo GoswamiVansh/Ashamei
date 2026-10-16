@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import { Clock } from "lucide-react";
 import type { BlogPost } from "./types";
-import { getCategoryStyle, formatBlogDate, getReadTime, getExcerpt, getPostImage, getAuthorName, getAvatarColor } from "./blogHelpers";
+import { getCategoryStyle, formatBlogDate, getReadTime, getExcerpt, getPostImage, getAuthorName, getAvatarColor, FALLBACK_POST_IMAGE } from "./blogHelpers";
+import ResponsiveImage from '../ResponsiveImage';
 
 interface ArticleCardProps {
   post: BlogPost;
@@ -22,14 +23,16 @@ const ArticleCard = ({ post, showAuthor = true, size = "default" }: ArticleCardP
   return (
     <article className="group relative flex flex-col h-full bg-white rounded-2xl border border-gray-200/80 shadow-sm hover:shadow-xl hover:border-orange-200 hover:-translate-y-1 transition-all duration-300">
       <div className="relative aspect-[16/10] overflow-hidden rounded-t-2xl bg-gray-100">
-        <img
+        <ResponsiveImage
           src={getPostImage(post)}
           alt={post.title}
           loading="lazy"
+          sizes={isLarge ? '(min-width: 1024px) 400px, (min-width: 640px) 45vw, 90vw' : '(min-width: 1280px) 290px, (min-width: 640px) 45vw, 90vw'}
+          width={800}
+          height={500}
           className="absolute inset-0 w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700 ease-out"
           onError={(e) => {
-            (e.target as HTMLImageElement).src =
-              "https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?w=800&q=80";
+            e.currentTarget.src = FALLBACK_POST_IMAGE;
           }}
         />
       </div>
@@ -42,7 +45,7 @@ const ArticleCard = ({ post, showAuthor = true, size = "default" }: ArticleCardP
           >
             {post.category || "General"}
           </span>
-          <span className={`inline-flex items-center gap-1 font-medium text-gray-400 flex-shrink-0 ${isLarge ? "text-xs" : "text-[11px]"}`}>
+          <span className={`inline-flex items-center gap-1 font-medium text-gray-600 flex-shrink-0 ${isLarge ? "text-xs" : "text-[11px]"}`}>
             <Clock size={isLarge ? 13 : 12} className="flex-shrink-0" />
             {getReadTime(post)} min read
           </span>
@@ -51,7 +54,7 @@ const ArticleCard = ({ post, showAuthor = true, size = "default" }: ArticleCardP
         {/* min-h is 2 x line-height in em, so one- and two-line titles reserve
             the same box and card heights stay identical across rows. */}
         <h3
-          className={`font-bold text-[#042F2E] leading-snug line-clamp-2 min-h-[2.75em] group-hover:text-orange-600 transition-colors ${
+          className={`font-bold text-[#042F2E] leading-snug line-clamp-2 min-h-[2.75em] group-hover:text-orange-700 transition-colors ${
             isLarge ? "text-lg" : "text-sm"
           }`}
         >
@@ -76,7 +79,7 @@ const ArticleCard = ({ post, showAuthor = true, size = "default" }: ArticleCardP
                 } ${getAvatarColor(authorName)}`}
               >
                 {post.author?.picture ? (
-                  <img src={post.author.picture} alt={authorName} className="w-full h-full object-cover" />
+                  <ResponsiveImage src={post.author.picture} alt={authorName} width={32} height={32} sizes="32px" className="w-full h-full object-cover" />
                 ) : (
                   authorName[0].toUpperCase()
                 )}
@@ -85,13 +88,13 @@ const ArticleCard = ({ post, showAuthor = true, size = "default" }: ArticleCardP
                 <span className={`block font-bold text-gray-800 truncate leading-tight ${isLarge ? "text-sm" : "text-xs"}`}>
                   {authorName}
                 </span>
-                <span className={`block text-gray-400 leading-tight mt-0.5 ${isLarge ? "text-xs" : "text-[11px]"}`}>
+                <span className={`block text-gray-600 leading-tight mt-0.5 ${isLarge ? "text-xs" : "text-[11px]"}`}>
                   {formatBlogDate(post.createdAt)}
                 </span>
               </span>
             </div>
           ) : (
-            <span className="text-[11px] font-medium text-gray-400">{formatBlogDate(post.createdAt)}</span>
+            <span className="text-[11px] font-medium text-gray-600">{formatBlogDate(post.createdAt)}</span>
           )}
         </div>
       </div>

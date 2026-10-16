@@ -1,3 +1,4 @@
+import { apiFetch } from '../utils/apiFetch';
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Plus, Loader2 } from "lucide-react";
@@ -48,7 +49,7 @@ const MyBlogs = () => {
       }
 
       // Fetch user's own blogs using withCredentials
-      const res = await fetch(`${API_BASE}/blogs/me?${queryParams}`, {
+      const res = await apiFetch(`${API_BASE}/blogs/me?${queryParams}`, {
         credentials: "include",
       });
       const data = await res.json();
@@ -80,7 +81,7 @@ const MyBlogs = () => {
     if (!deleteModal.id) return;
     
     try {
-      const res = await fetch(`${API_BASE}/blogs/${deleteModal.id}`, {
+      const res = await apiFetch(`${API_BASE}/blogs/${deleteModal.id}`, {
         method: "DELETE",
         credentials: "include",
       });

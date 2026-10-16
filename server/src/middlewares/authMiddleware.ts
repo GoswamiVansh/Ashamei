@@ -1,48 +1,29 @@
-import { Request, Response, NextFunction } from "express";
-import { verifyAccessToken, JwtPayload } from "../utils/authToken";
-
+import { Request, Response, NextFunction } from 'express';
+import { verifyAccessToken, JwtPayload } from '../utils/authToken';
+import User from '../models/User';
+import AuthSession from '../models/AuthSession';
+import { userPayload } from '../utils/session';
 declare global {
-  namespace Express {
-    interface Request {
-      user?: JwtPayload;
-    }
-  }
+  namespace Express { interface Request { user?: JwtPayload } }
 }
-
 export const authMiddleware = async (req: Request, res: Response, next: NextFunction) => {
+  let decoded: JwtPayload;
+  try { decoded = await verifyAccessToken(req.cookies?.accessToken); }
+  catch { return res.status(401).json({ success: false, message: 'Authentication required' }); }
   try {
-    const { accessToken } = req.cookies;
-    
-    if (!accessToken) {
-      return res.status(401).json({ success: false, message: "Authentication required" });
-    }
-
-    const decoded = await verifyAccessToken(accessToken);
-    req.user = decoded;
-    next();
-  } catch (error) {
-    // If access token is expired, we might want a mechanism to refresh it via refreshToken
-    // For simplicity, we just reject if AT is invalid/expired
-    return res.status(401).json({ success: false, message: "Invalid or expired token" });
-  }
+    const [user, session] = await Promise.all([
+      User.findById(decoded._id).select('+authVersion'),
+      AuthSession.findOne({ _id: decoded.sessionId, userId: decoded._id, expiresAt: { $gt: new Date() } }),
+    ]);
+    if (!user || !session || (session.authVersion || 0) !== (user.authVersion || 0)) return res.status(401).json({ success: false, message: 'Session expired. Please sign in again.' });
+    // Role changes and session revocations take effect on the next request.
+    req.user = userPayload(user, decoded.sessionId);
+    return next();
+  } catch (error) { return next(error); }
 };
-
-export const adminAuthMiddleware = async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const { accessToken } = req.cookies;
-    
-    if (!accessToken) {
-      return res.status(401).json({ success: false, message: "Authentication required" });
-    }
-
-    const decoded = await verifyAccessToken(accessToken);
-    if (decoded.role !== "admin") {
-      return res.status(403).json({ success: false, message: "Admin access required" });
-    }
-
-    req.user = decoded;
-    next();
-  } catch (error) {
-    return res.status(401).json({ success: false, message: "Invalid or expired token" });
-  }
-};
+export const adminAuthMiddleware = (req: Request, res: Response, next: NextFunction) =>
+  authMiddleware(req, res, (error?: unknown) => {
+    if (error) return next(error);
+    if (req.user?.role !== 'admin') return res.status(403).json({ success: false, message: 'Admin access required' });
+    return next();
+  });

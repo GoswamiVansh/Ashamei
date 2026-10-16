@@ -3,7 +3,16 @@ import env from './env';
 
 mongoose.set('strictQuery', true);
 
-const connectDB = async (): Promise<void> => {
+const RETRY_DELAY_MS = 5_000;
+let retryTimer: NodeJS.Timeout | undefined;
+let connectionAttempt: Promise<void> | undefined;
+let stopping = false;
+
+mongoose.connection.on('disconnected', () => console.warn('⚠️  MongoDB disconnected'));
+mongoose.connection.on('reconnected', () => console.log('✅ MongoDB reconnected'));
+mongoose.connection.on('error', (err) => console.error('❌ MongoDB error:', err.message));
+
+const attemptConnection = async (): Promise<void> => {
   try {
     await mongoose.connect(env.mongoUri, {
       serverSelectionTimeoutMS: 10_000,
@@ -11,25 +20,50 @@ const connectDB = async (): Promise<void> => {
       maxPoolSize: 10,
       retryWrites: true,
     });
-    console.log('✅ MongoDB connected');
+    if (!stopping) console.log('✅ MongoDB connected');
   } catch (error) {
+    if (stopping) return;
     console.error('❌ MongoDB connection error:', error);
 
-    // In development the app is still useful against the in-memory fallbacks.
-    // In production a database-less API would silently serve seed data as if it
-    // were real, so fail loudly instead and let the platform restart us.
+    // Production startup must fail so the platform can restart the service.
     if (env.isProduction) {
       throw new Error('Cannot start in production without a database connection.');
     }
-    console.log('⚠️  Continuing without a database connection (development only).');
+
+    // Mongoose reconnects after an established connection drops, but not after
+    // an initial connection failure. Keep the API unavailable until a retry
+    // succeeds, allowing local MongoDB to start after the development server.
+    console.warn('⚠️  Database unavailable. Retrying in 5 seconds (development only).');
+    retryTimer = setTimeout(() => {
+      retryTimer = undefined;
+      void connectDB().catch((retryError) => console.error('❌ MongoDB retry error:', retryError));
+    }, RETRY_DELAY_MS);
+    retryTimer.unref();
+  }
+};
+
+const connectDB = (): Promise<void> => {
+  if (stopping || mongoose.connection.readyState === 1) return Promise.resolve();
+  if (connectionAttempt) return connectionAttempt;
+  if (retryTimer) {
+    clearTimeout(retryTimer);
+    retryTimer = undefined;
   }
 
-  mongoose.connection.on('disconnected', () => console.warn('⚠️  MongoDB disconnected'));
-  mongoose.connection.on('reconnected', () => console.log('✅ MongoDB reconnected'));
-  mongoose.connection.on('error', (err) => console.error('❌ MongoDB error:', err.message));
+  connectionAttempt = attemptConnection().finally(() => {
+    connectionAttempt = undefined;
+  });
+  return connectionAttempt;
 };
 
 export const disconnectDB = async (): Promise<void> => {
+  stopping = true;
+  if (retryTimer) {
+    clearTimeout(retryTimer);
+    retryTimer = undefined;
+  }
+  // A connection completing during shutdown must be closed before returning.
+  await connectionAttempt?.catch(() => {});
   if (mongoose.connection.readyState !== 0) {
     await mongoose.connection.close();
     console.log('MongoDB connection closed.');

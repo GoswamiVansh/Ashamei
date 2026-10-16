@@ -1,10 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import { apiFetch } from '../utils/apiFetch';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import AdminBlogs from '../components/Blog/AdminBlogs';
 import AdminBlogBanner from '../components/Blog/AdminBlogBanner';
+import AdminApplications from '../components/AdminApplications';
 import { useUser } from '../context/userContext';
-import { API_BASE } from '../utils/config';
+import { API_BASE, resolveMediaUrl } from '../utils/config';
+import '../styles/admin-ui-fixes.css';
 
 // Interfaces
 interface ReelItem {
@@ -58,100 +61,26 @@ interface BlogItem {
   createdAt?: string;
 }
 
-const initialReels: ReelItem[] = [
-  {
-    _id: 'reel-1',
-    title: 'Last-Mile Mobile Diagnostic Clinic in Tribal Rajasthan',
-    category: 'Healthcare',
-    location: 'Udaipur District, Rajasthan',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=600&q=80',
-    videoUrl: '',
-    views: '48.2K views',
-  },
-  {
-    _id: 'reel-2',
-    title: 'First-Generation Girls Learning Coding in Rural Bihar',
-    category: 'Education',
-    location: 'Gaya District, Bihar',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=600&q=80',
-    videoUrl: '',
-    views: '62.4K views',
-  },
-  {
-    _id: 'reel-3',
-    title: 'Women SHG Federation Disbursing Revolving Micro-Loans',
-    category: 'Livelihoods',
-    location: 'Koraput District, Odisha',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=600&q=80',
-    videoUrl: '',
-    views: '35.9K views',
-  },
-];
-
-const initialResources: ResourceItem[] = [
-  {
-    _id: 'res-1',
-    title: 'Ashamei Foundation Expands Rural Health Coverage to 12 Districts',
-    resourceType: 'media',
-    dateOrYear: 'June 2025',
-    summaryOrDescription: 'Inaugurated 12 new mobile diagnostic vans across underserved UP & MP districts.',
-    categoryOrTier: 'Healthcare',
-    outletOrSource: 'Press Trust of India',
-  },
-  {
-    _id: 'res-2',
-    title: 'National Grassroots Social Impact Excellence Award',
-    resourceType: 'award',
-    dateOrYear: '2025',
-    summaryOrDescription: 'Conferred by Ministry of Social Justice & Empowerment for demonstrable social returns.',
-    categoryOrTier: 'National Recognition',
-    outletOrSource: 'Government of India',
-  },
-  {
-    _id: 'res-3',
-    title: 'FY 2024-25 Audited Financial Statements & CSR Allocation',
-    resourceType: 'financial',
-    dateOrYear: '2024-25',
-    summaryOrDescription: 'Complete audited statement showing 89.2% direct project expenditure.',
-    categoryOrTier: 'Statutory Audit',
-    outletOrSource: 'BSR & Co. Chartered Accountants',
-  },
-];
-
-const initialReviews: ReviewItem[] = [
-  {
-    _id: 'rev-1',
-    name: 'Dr. Rajesh Bhardwaj',
-    role: 'Head of Rural Health Partnerships',
-    organization: 'National Medical Mission',
-    location: 'New Delhi',
-    comment: 'Ashamei Foundation operates with exceptional statutory rigor and transparency. Their diagnostic mobile clinics reached tribal blocks where no primary health infrastructure previously existed.',
-    rating: 5,
-    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
-  },
-  {
-    _id: 'rev-2',
-    name: 'Sunita Devi',
-    role: 'Sarpanch & SHG President',
-    organization: 'Gram Panchayat Udaipur',
-    location: 'Rajasthan',
-    comment: 'Our village committee manages the micro-grant fund completely independently today. The foundation never acts as a middleman; they empowered us to lead.',
-    rating: 5,
-    avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80',
-  },
-];
-
 const AdminDashboard: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, isLoading: userLoading, logout } = useUser();
   
-  const [activeTab, setActiveTab] = useState<'reels' | 'resources' | 'reviews' | 'blogs' | 'blogBanner'>('reels');
-  const [reels, setReels] = useState<ReelItem[]>(initialReels);
-  const [resources, setResources] = useState<ResourceItem[]>(initialResources);
-  const [reviews, setReviews] = useState<ReviewItem[]>(initialReviews);
+  const [activeTab, setActiveTab] = useState<'reels' | 'resources' | 'reviews' | 'blogs' | 'blogBanner' | 'applications'>(location.state?.tab === 'blogs' ? 'blogs' : 'reels');
+  const editorRef = useRef<HTMLDivElement>(null);
+  const [reels, setReels] = useState<ReelItem[]>([]);
+  const [resources, setResources] = useState<ResourceItem[]>([]);
+  const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [blogs, setBlogs] = useState<BlogItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const deletingRef = useRef<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [loadingContent, setLoadingContent] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   // Modal States
   const [showModal, setShowModal] = useState(false);
@@ -168,14 +97,6 @@ const AdminDashboard: React.FC = () => {
     }
   }, [user, userLoading, navigate]);
 
-  if (userLoading || !user || user.role !== 'admin') {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-orange-500"></div>
-      </div>
-    );
-  }
-
   // Form State
   const [reelForm, setReelForm] = useState<ReelItem>({
     title: '',
@@ -186,6 +107,7 @@ const AdminDashboard: React.FC = () => {
     views: '10K views',
   });
   const [videoFile, setVideoFile] = useState<File | null>(null);
+  const videoInputRef = useRef<HTMLInputElement | null>(null);
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [videoLink, setVideoLink] = useState('');
 
@@ -223,39 +145,71 @@ const AdminDashboard: React.FC = () => {
   });
   const [blogImageFile, setBlogImageFile] = useState<File | null>(null);
 
-  // Fetch Data from Backend API on mount
+  // Read the editable collections only after the admin session is available.
   useEffect(() => {
+    if (userLoading || user?.role !== 'admin') return;
+    let active = true;
     const fetchAll = async () => {
+      setLoadingContent(true);
+      setLoadError('');
       try {
-        const [reelsRes, resRes, revRes, blogRes] = await Promise.all([
-          fetch(`${API_BASE}/admin/reels`, { credentials: 'include' }).catch(() => null),
-          fetch(`${API_BASE}/admin/resources`, { credentials: 'include' }).catch(() => null),
-          fetch(`${API_BASE}/admin/reviews`, { credentials: 'include' }).catch(() => null),
-          fetch(`${API_BASE}/admin/blogs`, { credentials: 'include' }).catch(() => null),
-        ]);
-
-        if (reelsRes && reelsRes.ok) {
-          const data = await reelsRes.json();
-          if (data.data) setReels(data.data);
-        }
-        if (resRes && resRes.ok) {
-          const data = await resRes.json();
-          if (data.data) setResources(data.data);
-        }
-        if (revRes && revRes.ok) {
-          const data = await revRes.json();
-          if (data.data) setReviews(data.data);
-        }
-        if (blogRes && blogRes.ok) {
-          const data = await blogRes.json();
-          if (data.data) setBlogs(data.data);
-        }
-      } catch (e) {
-        console.log('Using fallback in-memory admin data');
+        const data = await Promise.all(['reels', 'resources', 'reviews'].map(async (collection) => {
+          const response = await apiFetch(`${API_BASE}/admin/${collection}`);
+          if (!response.ok) throw new Error('Could not load admin content. Please retry before editing.');
+          const result = await response.json();
+          if (!Array.isArray(result.data)) throw new Error('The server returned an invalid content list. Please retry.');
+          return result.data;
+        }));
+        if (!active) return;
+        setReels(data[0]);
+        setResources(data[1]);
+        setReviews(data[2]);
+      } catch {
+        if (active) setLoadError('Could not load admin content. Please retry before editing.');
+      } finally {
+        if (active) setLoadingContent(false);
       }
     };
-    fetchAll();
-  }, []);
+    void fetchAll();
+    return () => { active = false; };
+  }, [user?._id, user?.role, userLoading, loadAttempt]);
+
+  useEffect(() => { setSearchQuery(''); }, [activeTab]);
+
+
+  useEffect(() => {
+    if (!showModal || typeof document === 'undefined') return;
+    const container = editorRef.current;
+    if (!container) return;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const controls = () => [...container.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]')].filter(element => element.getClientRects().length > 0);
+    (controls()[0] || container).focus();
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !savingRef.current) {
+        setShowModal(false);
+      }
+      if (event.key !== 'Tab') return;
+      const elements = controls();
+      const first = elements[0]; const last = elements.at(-1);
+      if (!first) { event.preventDefault(); container.focus(); return; }
+      if (event.shiftKey && (document.activeElement === first || !container.contains(document.activeElement))) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && (document.activeElement === last || !container.contains(document.activeElement))) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', handleKey);
+    return () => { document.body.style.overflow = previousOverflow; document.removeEventListener('keydown', handleKey); previousFocus?.focus(); };
+  }, [showModal]);
+
+  // Auth gate. This must sit below every hook call: returning early from above
+  // them changes the hook count between renders, which React rejects outright.
+  if (userLoading || !user || user.role !== 'admin') {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-orange-500"></div>
+      </div>
+    );
+  }
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -267,6 +221,8 @@ const AdminDashboard: React.FC = () => {
   /*                               CRUD HANDLERS                              */
   /* ------------------------------------------------------------------------ */
   const openCreateModal = () => {
+    if (loadingContent || loadError || savingRef.current) return;
+    if (activeTab === 'blogs') { navigate('/addBlog'); return; }
     setModalMode('create');
     setEditingId(null);
     if (activeTab === 'reels') {
@@ -275,10 +231,7 @@ const AdminDashboard: React.FC = () => {
       setThumbnailFile(null);
       setVideoLink('');
     } else if (activeTab === 'resources') {
-      setResourceForm({ title: '', resourceType: 'media', dateOrYear: '2025', summaryOrDescription: '', categoryOrTier: 'General', outletOrSource: 'Ashamei Foundation', externalUrl: '', fileUrl: '' });
-    } else if (activeTab === 'blogs') {
-      setBlogForm({ slug: '', title: '', author: { fullname: '' }, date: '', category: 'Healthcare', readTime: '5 min read', image: '', excerpt: '', tags: [] });
-      setBlogImageFile(null);
+      setResourceForm({ title: '', resourceType: 'media', dateOrYear: String(new Date().getFullYear()), summaryOrDescription: '', categoryOrTier: 'General', outletOrSource: 'Ashamei Foundation', externalUrl: '', fileUrl: '' });
     } else {
       setReviewForm({ name: '', role: 'Community Partner', organization: 'Village Panchayat', location: 'India', comment: '', rating: 5, avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80' });
     }
@@ -286,6 +239,7 @@ const AdminDashboard: React.FC = () => {
   };
 
   const openEditModal = (item: any) => {
+    if (loadingContent || loadError || savingRef.current || deletingRef.current) return;
     setModalMode('edit');
     setEditingId(item._id);
     if (activeTab === 'reels') {
@@ -304,9 +258,28 @@ const AdminDashboard: React.FC = () => {
     setShowModal(true);
   };
 
+  /** Turns a failed response into something an administrator can act on. */
+  const describeFailure = async (res: Response, action: string): Promise<string> => {
+    let detail = '';
+    try {
+      const body = await res.json();
+      detail = body?.message || body?.error || '';
+    } catch {
+      // Non-JSON error body — the status code is all we have.
+    }
+    if (res.status === 401) return `Your session expired. Sign in again to ${action}.`;
+    if (res.status === 403) return `You do not have permission to ${action}.`;
+    if (res.status === 503) return `The database is unavailable — nothing was saved.`;
+    return `Could not ${action}${detail ? `: ${detail}` : ` (HTTP ${res.status})`}. Nothing was saved.`;
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
     const endpoint = `${API_BASE}/admin/${activeTab}`;
+    const singular = activeTab.slice(0, -1);
     const payload = activeTab === 'reels' ? reelForm : activeTab === 'resources' ? resourceForm : activeTab === 'blogs' ? blogForm : reviewForm;
 
     try {
@@ -318,12 +291,13 @@ const AdminDashboard: React.FC = () => {
           formData.append('category', reelForm.category);
           formData.append('location', reelForm.location);
           formData.append('views', reelForm.views || '10K views');
-          if (videoLink) formData.append('videoLink', videoLink);
+          formData.append('videoLink', videoLink.trim());
           if (videoFile) formData.append('videoFile', videoFile);
           if (thumbnailFile) formData.append('thumbnailFile', thumbnailFile);
 
-          res = await fetch(endpoint, {
+          res = await apiFetch(endpoint, {
             method: 'POST',
+            credentials: 'include',
             body: formData,
           });
         } else if (activeTab === 'blogs') {
@@ -338,34 +312,31 @@ const AdminDashboard: React.FC = () => {
           formData.append('tags', JSON.stringify(blogForm.tags));
           if (blogImageFile) formData.append('imageFile', blogImageFile);
           
-          res = await fetch(endpoint, {
+          res = await apiFetch(endpoint, {
             method: 'POST',
+            credentials: 'include',
             body: formData,
           });
         } else {
-          res = await fetch(endpoint, {
+          res = await apiFetch(endpoint, {
             method: 'POST',
+            credentials: 'include',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload),
           });
         }
         
-        if (res.ok) {
-          const { data } = await res.json();
-          if (activeTab === 'reels') setReels(prev => [data, ...prev]);
-          if (activeTab === 'resources') setResources(prev => [data, ...prev]);
-          if (activeTab === 'reviews') setReviews(prev => [data, ...prev]);
-          if (activeTab === 'blogs') setBlogs(prev => [data, ...prev]);
-          showToast(`✅ New ${activeTab.slice(0, -1)} added successfully!`);
-        } else {
-          // Fallback if local API offline
-          const fakeItem = { ...payload, _id: `${activeTab}-${Date.now()}` };
-          if (activeTab === 'reels') setReels(prev => [fakeItem as ReelItem, ...prev]);
-          if (activeTab === 'resources') setResources(prev => [fakeItem as ResourceItem, ...prev]);
-          if (activeTab === 'reviews') setReviews(prev => [fakeItem as ReviewItem, ...prev]);
-          if (activeTab === 'blogs') setBlogs(prev => [fakeItem as BlogItem, ...prev]);
-          showToast(`✅ New ${activeTab.slice(0, -1)} saved!`);
+        if (!res.ok) {
+          showToast(await describeFailure(res, `create ${singular}`));
+          return;
         }
+
+        const { data } = await res.json();
+        if (activeTab === 'reels') setReels(prev => [data, ...prev]);
+        if (activeTab === 'resources') setResources(prev => [data, ...prev]);
+        if (activeTab === 'reviews') setReviews(prev => [data, ...prev]);
+        if (activeTab === 'blogs') setBlogs(prev => [data, ...prev]);
+        showToast(`New ${singular} added successfully!`);
       } else if (modalMode === 'edit' && editingId) {
         let res;
         if (activeTab === 'reels') {
@@ -374,14 +345,15 @@ const AdminDashboard: React.FC = () => {
           formData.append('category', reelForm.category);
           formData.append('location', reelForm.location);
           formData.append('views', reelForm.views || '10K views');
-          if (videoLink) formData.append('videoLink', videoLink);
+          formData.append('videoLink', videoLink.trim());
           if (videoFile) formData.append('videoFile', videoFile);
           if (thumbnailFile) formData.append('thumbnailFile', thumbnailFile);
           if (reelForm.thumbnailUrl) formData.append('thumbnailUrl', reelForm.thumbnailUrl);
-          if (reelForm.videoUrl) formData.append('videoUrl', reelForm.videoUrl);
+          formData.append('videoUrl', reelForm.videoUrl || '');
 
-          res = await fetch(`${endpoint}/${editingId}`, {
+          res = await apiFetch(`${endpoint}/${editingId}`, {
             method: 'PUT',
+            credentials: 'include',
             body: formData,
           });
         } else if (activeTab === 'blogs') {
@@ -396,52 +368,73 @@ const AdminDashboard: React.FC = () => {
           formData.append('tags', JSON.stringify(blogForm.tags));
           if (blogImageFile) formData.append('imageFile', blogImageFile);
           
-          res = await fetch(`${endpoint}/${editingId}`, {
+          res = await apiFetch(`${endpoint}/${editingId}`, {
             method: 'PUT',
+            credentials: 'include',
             body: formData,
           });
         } else {
-          res = await fetch(`${endpoint}/${editingId}`, {
+          res = await apiFetch(`${endpoint}/${editingId}`, {
             method: 'PUT',
+            credentials: 'include',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload),
           });
         }
 
-        if (res.ok || true) {
-          // If response is ok, use data from response instead of manually updating
-          if (res.ok) {
-            const jsonRes = await res.json();
-            if (activeTab === 'reels') setReels(prev => prev.map(item => item._id === editingId ? jsonRes.data : item));
-            if (activeTab === 'resources') setResources(prev => prev.map(item => item._id === editingId ? jsonRes.data : item));
-            if (activeTab === 'reviews') setReviews(prev => prev.map(item => item._id === editingId ? jsonRes.data : item));
-            if (activeTab === 'blogs') setBlogs(prev => prev.map(item => item._id === editingId ? jsonRes.data : item));
-          } else {
-            if (activeTab === 'reels') setReels(prev => prev.map(item => item._id === editingId ? { ...item, ...payload } : item));
-            if (activeTab === 'resources') setResources(prev => prev.map(item => item._id === editingId ? { ...item, ...payload } : item));
-            if (activeTab === 'reviews') setReviews(prev => prev.map(item => item._id === editingId ? { ...item, ...payload } : item));
-            if (activeTab === 'blogs') setBlogs(prev => prev.map(item => item._id === editingId ? { ...item, ...payload } : item));
-          }
-          showToast(`✨ ${activeTab.slice(0, -1)} updated successfully!`);
+        if (!res.ok) {
+          showToast(await describeFailure(res, `update ${singular}`));
+          return;
         }
+
+        const jsonRes = await res.json();
+        const updated = jsonRes.data ?? jsonRes.editedBlog;
+        if (activeTab === 'reels') setReels(prev => prev.map(item => item._id === editingId ? updated : item));
+        if (activeTab === 'resources') setResources(prev => prev.map(item => item._id === editingId ? updated : item));
+        if (activeTab === 'reviews') setReviews(prev => prev.map(item => item._id === editingId ? updated : item));
+        if (activeTab === 'blogs') setBlogs(prev => prev.map(item => item._id === editingId ? updated : item));
+        showToast(`${singular} updated successfully!`);
       }
-    } catch (error) {
-      showToast(`⚠️ Saved directly to active dashboard session.`);
+    } catch {
+      showToast(`Could not confirm the save. Reload to check before trying again.`);
+      return;
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
     setShowModal(false);
   };
 
   const handleDelete = async (id?: string) => {
-    if (!id || !window.confirm(`Are you sure you want to delete this ${activeTab.slice(0, -1)}?`)) return;
+    const singular = activeTab.slice(0, -1);
+    if (!id || deletingRef.current || !window.confirm(`Are you sure you want to delete this ${singular}?`)) return;
+    deletingRef.current = id;
+    setDeletingId(id);
+
+    // Only drop the row once the server confirms it is gone — removing it
+    // optimistically hides a failed delete until the next reload brings it back.
     try {
-      await fetch(`${API_BASE}/admin/${activeTab}/${id}`, { method: 'DELETE', credentials: 'include' }).catch(() => null);
-    } catch (e) {}
+      const res = await apiFetch(`${API_BASE}/admin/${activeTab}/${id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        showToast(await describeFailure(res, `delete ${singular}`));
+        return;
+      }
+    } catch {
+      showToast('Could not confirm deletion. Reload to check before trying again.');
+      return;
+    } finally {
+      deletingRef.current = null;
+      setDeletingId(null);
+    }
 
     if (activeTab === 'reels') setReels(prev => prev.filter(item => item._id !== id));
     if (activeTab === 'resources') setResources(prev => prev.filter(item => item._id !== id));
     if (activeTab === 'reviews') setReviews(prev => prev.filter(item => item._id !== id));
     if (activeTab === 'blogs') setBlogs(prev => prev.filter(item => item._id !== id));
-    showToast(`🗑️ Item deleted successfully.`);
+    showToast(`Item deleted successfully.`);
   };
 
   /* ------------------------------------------------------------------------ */
@@ -450,16 +443,16 @@ const AdminDashboard: React.FC = () => {
   const filteredReels = reels.filter(r => r.title?.toLowerCase().includes(searchQuery.toLowerCase()) || r.category?.toLowerCase().includes(searchQuery.toLowerCase()) || r.location?.toLowerCase().includes(searchQuery.toLowerCase()));
   const filteredResources = resources.filter(r => r.title?.toLowerCase().includes(searchQuery.toLowerCase()) || r.resourceType?.toLowerCase().includes(searchQuery.toLowerCase()) || r.outletOrSource?.toLowerCase().includes(searchQuery.toLowerCase()));
   const filteredReviews = reviews.filter(r => r.name?.toLowerCase().includes(searchQuery.toLowerCase()) || r.organization?.toLowerCase().includes(searchQuery.toLowerCase()) || r.comment?.toLowerCase().includes(searchQuery.toLowerCase()));
-  const filteredBlogs = blogs.filter(b => b.title?.toLowerCase().includes(searchQuery.toLowerCase()) || b.author?.fullname?.toLowerCase().includes(searchQuery.toLowerCase()) || b.category?.toLowerCase().includes(searchQuery.toLowerCase()));
 
 
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-800 pt-24 pb-20 px-4 sm:px-6 lg:px-8">
+    <main className="admin-dashboard min-h-screen bg-slate-50 text-slate-800 pt-24 pb-20 px-4 sm:px-6 lg:px-8">
       {/* Toast Notification */}
       <AnimatePresence>
         {toastMessage && (
           <motion.div
+            role="status"
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
@@ -477,29 +470,26 @@ const AdminDashboard: React.FC = () => {
           <div>
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-50 border border-orange-200 text-orange-600 text-xs font-extrabold uppercase tracking-widest mb-2">
               <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse" />
-              <span>Executive Control Center</span>
+              <span>Administration</span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900">
-              Ashamei Institutional <span className="text-orange-600">Admin Portal</span>
+              Ashamei <span className="text-orange-600">Admin Portal</span>
             </h1>
-            <p className="text-slate-500 text-sm mt-1">
-              Manage statutory content, vertical field dispatches (`Reels`), press dispatches (`Resources`), and community reviews (`Reviews`).
-            </p>
           </div>
 
           {/* Quick Stats Banner & Sign Out */}
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-4 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <div className="admin-header-actions flex flex-wrap items-center gap-4">
+            <div className="admin-header-counts flex items-center gap-4 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
               <div className="px-3 border-r border-slate-200 text-center">
-                <div className="text-2xl font-black text-orange-600">{reels.length}</div>
+                <div className="text-2xl font-black text-orange-600">{loadingContent || loadError ? '—' : reels.length}</div>
                 <div className="text-[11px] text-slate-500 font-bold uppercase">Reels & Videos</div>
               </div>
               <div className="px-3 border-r border-slate-200 text-center">
-                <div className="text-2xl font-black text-teal-700">{resources.length}</div>
+                <div className="text-2xl font-black text-teal-700">{loadingContent || loadError ? '—' : resources.length}</div>
                 <div className="text-[11px] text-slate-500 font-bold uppercase">Resources</div>
               </div>
               <div className="px-3 text-center">
-                <div className="text-2xl font-black text-amber-600">{reviews.length}</div>
+                <div className="text-2xl font-black text-amber-600">{loadingContent || loadError ? '—' : reviews.length}</div>
                 <div className="text-[11px] text-slate-500 font-bold uppercase">Reviews</div>
               </div>
             </div>
@@ -515,8 +505,8 @@ const AdminDashboard: React.FC = () => {
         </div>
 
         {/* Tab Navigation & Search Toolbar */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <div className="admin-content-toolbar flex flex-col items-stretch justify-between gap-4">
+          <div className="admin-tab-strip flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
             <button
               onClick={() => setActiveTab('reels')}
               className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${
@@ -526,7 +516,7 @@ const AdminDashboard: React.FC = () => {
               }`}
             >
               <span>🎬 Reels & Videos</span>
-              <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${activeTab === 'reels' ? 'bg-black/20 text-white' : 'bg-slate-100 text-slate-600'}`}>{reels.length}</span>
+              <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${activeTab === 'reels' ? 'bg-black/20 text-white' : 'bg-slate-100 text-slate-600'}`}>{loadingContent || loadError ? '—' : reels.length}</span>
             </button>
             <button
               onClick={() => setActiveTab('resources')}
@@ -537,7 +527,7 @@ const AdminDashboard: React.FC = () => {
               }`}
             >
               <span>📂 Resources Content</span>
-              <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${activeTab === 'resources' ? 'bg-black/20 text-white' : 'bg-slate-100 text-slate-600'}`}>{resources.length}</span>
+              <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${activeTab === 'resources' ? 'bg-black/20 text-white' : 'bg-slate-100 text-slate-600'}`}>{loadingContent || loadError ? '—' : resources.length}</span>
             </button>
             <button
               onClick={() => setActiveTab('reviews')}
@@ -548,7 +538,7 @@ const AdminDashboard: React.FC = () => {
               }`}
             >
               <span>⭐ Reviews & Testimonials</span>
-              <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${activeTab === 'reviews' ? 'bg-black/20 text-white' : 'bg-slate-100 text-slate-600'}`}>{reviews.length}</span>
+              <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${activeTab === 'reviews' ? 'bg-black/20 text-white' : 'bg-slate-100 text-slate-600'}`}>{loadingContent || loadError ? '—' : reviews.length}</span>
             </button>
             <button
               onClick={() => setActiveTab('blogs')}
@@ -558,8 +548,7 @@ const AdminDashboard: React.FC = () => {
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
-              <span>📝 Blogs & Dispatches</span>
-              <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${activeTab === 'blogs' ? 'bg-black/20 text-white' : 'bg-slate-100 text-slate-600'}`}>{blogs.length}</span>
+              <span>📝 Blogs & Stories</span>
             </button>
             <button
               onClick={() => setActiveTab('blogBanner')}
@@ -571,12 +560,17 @@ const AdminDashboard: React.FC = () => {
             >
               <span>🖼️ Blog Banner</span>
             </button>
+            <button
+              onClick={() => setActiveTab('applications')}
+              className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap ${activeTab === 'applications' ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
+            ><span>📑 Applications</span></button>
           </div>
 
-          <div className={`items-center gap-3 ${activeTab === 'blogBanner' ? 'hidden' : 'flex'}`}>
+          <div className={`items-center gap-3 ${activeTab === 'blogBanner' || activeTab === 'applications' || activeTab === 'blogs' ? 'hidden' : 'flex'}`}>
             <div className="relative flex-1 sm:w-72">
               <input
                 type="text"
+                aria-label={`Search ${activeTab}`}
                 placeholder={`Search ${activeTab}...`}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -589,6 +583,7 @@ const AdminDashboard: React.FC = () => {
 
             <button
               onClick={openCreateModal}
+              disabled={loadingContent || !!loadError}
               className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold px-6 py-3 rounded-xl shadow-lg shadow-orange-500/25 transition-all flex items-center gap-2 text-sm flex-shrink-0"
             >
               <span>+ Add New</span>
@@ -599,16 +594,25 @@ const AdminDashboard: React.FC = () => {
         {/* ====================================================================
                                  TAB 5: BLOG BANNER
            ==================================================================== */}
+        {(activeTab === 'reels' || activeTab === 'resources' || activeTab === 'reviews') && (
+          loadingContent ? <p role="status" className="text-slate-600">Loading admin content…</p> : loadError ? (
+            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-700">
+              {loadError}
+              <button onClick={() => setLoadAttempt(value => value + 1)} className="ml-3 font-bold underline">Retry</button>
+            </div>
+          ) : null
+        )}
+        {activeTab === 'applications' && <AdminApplications />}
+
         {activeTab === 'blogBanner' && <AdminBlogBanner onToast={showToast} />}
 
         {/* ====================================================================
                                     TAB 1: REELS
            ==================================================================== */}
-        {activeTab === 'reels' && (
+        {activeTab === 'reels' && !loadingContent && !loadError && (
           <div className="bg-white border border-slate-200/90 rounded-3xl overflow-hidden shadow-xl shadow-slate-200/60">
             <div className="p-6 border-b border-slate-200 flex items-center justify-between bg-slate-50/60">
-              <h3 className="text-lg font-black text-slate-900">🎬 Active Field Video Dispatches ({filteredReels.length})</h3>
-              <span className="text-xs font-bold text-slate-500 bg-white px-3 py-1 rounded-full border border-slate-200">Vertical Carousel Format (AWG Standard)</span>
+              <h3 className="text-lg font-black text-slate-900">🎬 Reels & Videos ({filteredReels.length})</h3>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
@@ -625,10 +629,9 @@ const AdminDashboard: React.FC = () => {
                   {filteredReels.map((reel) => (
                     <tr key={reel._id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="p-4 pl-6 flex items-center gap-4">
-                        <img src={reel.thumbnailUrl?.startsWith('http') ? reel.thumbnailUrl : `http://localhost:5000${reel.thumbnailUrl}`} alt={reel.title} className="w-14 h-20 rounded-xl object-cover border border-slate-200 flex-shrink-0 shadow-sm" />
+                        <img src={resolveMediaUrl(reel.thumbnailUrl, '/ashamei.png')} alt={reel.title} className="w-14 h-20 rounded-xl object-cover border border-slate-200 flex-shrink-0 shadow-sm" />
                         <div>
                           <div className="font-black text-slate-900 text-base">{reel.title}</div>
-                          <div className="text-xs font-semibold text-slate-400 mt-0.5">{reel._id}</div>
                         </div>
                       </td>
                       <td className="p-4">
@@ -640,12 +643,14 @@ const AdminDashboard: React.FC = () => {
                       <td className="p-4 font-black text-slate-900">{reel.views}</td>
                       <td className="p-4 text-right pr-6 space-x-2">
                         <button
+                          disabled={!!deletingId}
                           onClick={() => openEditModal(reel)}
                           className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs transition-colors border border-slate-200"
                         >
                           Edit
                         </button>
                         <button
+                          disabled={!!deletingId}
                           onClick={() => handleDelete(reel._id)}
                           className="px-4 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-extrabold text-xs transition-colors"
                         >
@@ -670,11 +675,10 @@ const AdminDashboard: React.FC = () => {
         {/* ====================================================================
                                   TAB 2: RESOURCES
            ==================================================================== */}
-        {activeTab === 'resources' && (
+        {activeTab === 'resources' && !loadingContent && !loadError && (
           <div className="bg-white border border-slate-200/90 rounded-3xl overflow-hidden shadow-xl shadow-slate-200/60">
             <div className="p-6 border-b border-slate-200 flex items-center justify-between bg-slate-50/60">
-              <h3 className="text-lg font-black text-slate-900">📂 Institutional Resources Repository ({filteredResources.length})</h3>
-              <span className="text-xs font-bold text-slate-500 bg-white px-3 py-1 rounded-full border border-slate-200">Media, Awards, Financials, Reports & Policies</span>
+              <h3 className="text-lg font-black text-slate-900">📂 Resources ({filteredResources.length})</h3>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
@@ -708,12 +712,14 @@ const AdminDashboard: React.FC = () => {
                       <td className="p-4 text-slate-700 font-bold">{res.outletOrSource}</td>
                       <td className="p-4 text-right pr-6 space-x-2">
                         <button
+                          disabled={!!deletingId}
                           onClick={() => openEditModal(res)}
                           className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs transition-colors border border-slate-200"
                         >
                           Edit
                         </button>
                         <button
+                          disabled={!!deletingId}
                           onClick={() => handleDelete(res._id)}
                           className="px-4 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-extrabold text-xs transition-colors"
                         >
@@ -738,11 +744,10 @@ const AdminDashboard: React.FC = () => {
         {/* ====================================================================
                                    TAB 3: REVIEWS
            ==================================================================== */}
-        {activeTab === 'reviews' && (
+        {activeTab === 'reviews' && !loadingContent && !loadError && (
           <div className="bg-white border border-slate-200/90 rounded-3xl overflow-hidden shadow-xl shadow-slate-200/60">
             <div className="p-6 border-b border-slate-200 flex items-center justify-between bg-slate-50/60">
               <h3 className="text-lg font-black text-slate-900">⭐ Community & Donor Reviews ({filteredReviews.length})</h3>
-              <span className="text-xs font-bold text-slate-500 bg-white px-3 py-1 rounded-full border border-slate-200">Verified Field Feedback</span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
               {filteredReviews.map((rev) => (
@@ -750,7 +755,7 @@ const AdminDashboard: React.FC = () => {
                   <div>
                     <div className="flex items-center justify-between gap-4 mb-4">
                       <div className="flex items-center gap-3">
-                        <img src={rev.avatarUrl} alt={rev.name} className="w-12 h-12 rounded-full object-cover border-2 border-white shadow-md flex-shrink-0" />
+                        <img src={resolveMediaUrl(rev.avatarUrl || '')} alt={rev.name} className="w-12 h-12 rounded-full object-cover border-2 border-white shadow-md flex-shrink-0" />
                         <div>
                           <h4 className="font-black text-slate-900 text-base leading-tight">{rev.name}</h4>
                           <p className="text-xs text-orange-600 font-extrabold mt-0.5">{rev.role}</p>
@@ -769,12 +774,14 @@ const AdminDashboard: React.FC = () => {
                     <span className="font-bold text-slate-500">📍 {rev.location || 'India'}</span>
                     <div className="space-x-2">
                       <button
+                        disabled={!!deletingId}
                         onClick={() => openEditModal(rev)}
                         className="px-3.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-800 font-extrabold border border-slate-200 transition-colors"
                       >
                         Edit
                       </button>
                       <button
+                        disabled={!!deletingId}
                         onClick={() => handleDelete(rev._id)}
                         className="px-3.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-extrabold transition-colors"
                       >
@@ -793,106 +800,45 @@ const AdminDashboard: React.FC = () => {
           </div>
         )}
 
-        {/* ====================================================================
-                                   TAB 4: BLOGS
-           ==================================================================== */}
-        {activeTab === 'blogs' && (
-          <div className="bg-white border border-slate-200/90 rounded-3xl overflow-hidden shadow-xl shadow-slate-200/60">
-            <div className="p-6 border-b border-slate-200 flex items-center justify-between bg-slate-50/60">
-              <h3 className="text-lg font-black text-slate-900">📝 Field Blogs & Dispatches ({filteredBlogs.length})</h3>
-              <span className="text-xs font-bold text-slate-500 bg-white px-3 py-1 rounded-full border border-slate-200">Articles & Insights</span>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-slate-100/90 text-slate-600 text-xs font-extrabold uppercase tracking-wider border-b border-slate-200">
-                    <th className="p-4 pl-6">Title & Author</th>
-                    <th className="p-4">Category</th>
-                    <th className="p-4">Date</th>
-                    <th className="p-4">Read Time</th>
-                    <th className="p-4 text-right pr-6">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-sm">
-                  {filteredBlogs.map((blog) => (
-                    <tr key={blog._id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="p-4 pl-6 max-w-md flex items-center gap-4">
-                        {blog.image && <img src={blog.image.startsWith('http') ? blog.image : `http://localhost:5000${blog.image}`} alt={blog.title} className="w-16 h-16 rounded-xl object-cover border border-slate-200 shadow-sm flex-shrink-0" />}
-                        <div>
-                          <div className="font-black text-slate-900 text-base leading-snug mb-1">{blog.title}</div>
-                          <p className="text-xs text-slate-500 font-bold">By {blog.author?.fullname}</p>
-                        </div>
-                      </td>
-                      <td className="p-4">
-                        <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-xs font-extrabold uppercase">
-                          {blog.category}
-                        </span>
-                      </td>
-                      <td className="p-4 font-bold text-slate-700">{blog.date}</td>
-                      <td className="p-4 font-bold text-slate-700">{blog.readTime}</td>
-                      <td className="p-4 text-right pr-6 space-x-2">
-                        <button
-                          onClick={() => openEditModal(blog)}
-                          className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs transition-colors border border-slate-200"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          onClick={() => handleDelete(blog._id)}
-                          className="px-4 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-extrabold text-xs transition-colors"
-                        >
-                          Delete
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                  {filteredBlogs.length === 0 && (
-                    <tr>
-                      <td colSpan={5} className="p-12 text-center text-slate-400 font-bold">
-                        No blogs found. Click "+ Add New" to write one!
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
       </div>
 
-      {/* ======================================================================
-                                      MODAL FORM
-         ====================================================================== */}
       <AnimatePresence>
         {showModal && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto"
-            onClick={() => setShowModal(false)}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+            onClick={() => { if (!savingRef.current) setShowModal(false); }}
           >
             <motion.div
-              initial={{ scale: 0.95, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.95, y: 20 }}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              ref={editorRef}
+              tabIndex={-1}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="admin-editor-title"
               onClick={(e) => e.stopPropagation()}
-              className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 max-w-2xl w-full shadow-2xl my-8 space-y-6"
+              data-admin-editor=""
+              className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 max-w-2xl w-full shadow-2xl space-y-6"
             >
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                <h3 className="text-xl font-black text-slate-900">
-                  {modalMode === 'create' ? `+ Create New ${activeTab.slice(0, -1)}` : `✏️ Edit ${activeTab.slice(0, -1)}`}
+                <h3 id="admin-editor-title" className="text-xl font-black text-slate-900">
+                  {modalMode === 'create' ? `Create New ${activeTab.slice(0, -1)}` : `Edit ${activeTab.slice(0, -1)}`}
                 </h3>
-                <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-700 font-extrabold text-lg">✕</button>
+                <button aria-label="Close editor" disabled={saving} onClick={() => { if (!savingRef.current) setShowModal(false); }} className="text-slate-400 hover:text-slate-700 font-extrabold text-lg">✕</button>
               </div>
 
-              <form onSubmit={handleSave} className="space-y-4">
+              <form onSubmit={handleSave}>
+                <fieldset disabled={saving} className="space-y-4">
                 {/* Reel Form Fields */}
-                {activeTab === 'reels' && (
+                {activeTab === 'reels' && !loadingContent && !loadError && (
                   <>
                     <div>
-                      <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Reel Title</label>
-                      <input
+                      <label htmlFor="admin-field-1" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Reel Title</label>
+                      <input id="admin-field-1"
                         type="text"
                         required
                         value={reelForm.title}
@@ -903,8 +849,8 @@ const AdminDashboard: React.FC = () => {
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Category</label>
-                        <select
+                        <label htmlFor="admin-field-2" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Category</label>
+                        <select id="admin-field-2"
                           value={reelForm.category}
                           onChange={(e) => setReelForm({ ...reelForm, category: e.target.value })}
                           className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
@@ -917,8 +863,8 @@ const AdminDashboard: React.FC = () => {
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Location</label>
-                        <input
+                        <label htmlFor="admin-field-3" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Location</label>
+                        <input id="admin-field-3"
                           type="text"
                           value={reelForm.location}
                           onChange={(e) => setReelForm({ ...reelForm, location: e.target.value })}
@@ -930,14 +876,15 @@ const AdminDashboard: React.FC = () => {
                     <div className="grid grid-cols-1 gap-4">
                       <div className="p-4 rounded-xl border border-orange-100 bg-orange-50/50">
                         <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Video Content</label>
-                        <p className="text-[10px] text-slate-500 mb-3">Upload a video file OR provide a YouTube/Instagram link.</p>
+                        <p className="text-[10px] text-slate-500 mb-3">Upload a video or paste a YouTube or Instagram link.</p>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           <div>
-                            <label className="block text-[11px] font-bold text-slate-500 mb-1">Upload MP4 File</label>
-                            <input
+                            <label htmlFor="admin-field-4" className="block text-[11px] font-bold text-slate-500 mb-1">Upload MP4 File</label>
+                            <input id="admin-field-4"
                               type="file"
-                              accept="video/mp4,video/x-m4v,video/*"
-                              onChange={(e) => setVideoFile(e.target.files ? e.target.files[0] : null)}
+                              accept="video/mp4,video/webm,video/quicktime"
+                              ref={videoInputRef}
+                              onChange={(e) => { const file = e.target.files?.[0] || null; setVideoFile(file); if (file) setVideoLink(''); }}
                               className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-orange-500"
                             />
                             {modalMode === 'edit' && !videoFile && reelForm.videoUrl && !reelForm.videoUrl.includes('youtube') && (
@@ -945,11 +892,18 @@ const AdminDashboard: React.FC = () => {
                             )}
                           </div>
                           <div>
-                            <label className="block text-[11px] font-bold text-slate-500 mb-1">Or YouTube / External Link</label>
-                            <input
+                            <label htmlFor="admin-field-5" className="block text-[11px] font-bold text-slate-500 mb-1">Or YouTube / External Link</label>
+                            <input id="admin-field-5"
                               type="url"
                               value={videoLink}
-                              onChange={(e) => setVideoLink(e.target.value)}
+                              onChange={(e) => {
+                                setVideoLink(e.target.value);
+                                if (e.target.value.trim()) {
+                                  setVideoFile(null);
+                                  setReelForm(prev => ({ ...prev, videoUrl: '' }));
+                                  if (videoInputRef.current) videoInputRef.current.value = '';
+                                }
+                              }}
                               placeholder="https://youtube.com/..."
                               className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-orange-500"
                             />
@@ -958,10 +912,10 @@ const AdminDashboard: React.FC = () => {
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Thumbnail Photo (Optional)</label>
-                          <input
+                          <label htmlFor="admin-field-6" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Thumbnail Photo (Optional)</label>
+                          <input id="admin-field-6"
                             type="file"
-                            accept="image/*"
+                            accept="image/jpeg,image/png,image/gif,image/webp,image/avif"
                             onChange={(e) => setThumbnailFile(e.target.files ? e.target.files[0] : null)}
                             className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-orange-500"
                           />
@@ -970,8 +924,8 @@ const AdminDashboard: React.FC = () => {
                           )}
                         </div>
                         <div>
-                          <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Views Count</label>
-                          <input
+                          <label htmlFor="admin-field-7" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Views Count</label>
+                          <input id="admin-field-7"
                           type="text"
                           value={reelForm.views}
                           onChange={(e) => setReelForm({ ...reelForm, views: e.target.value })}
@@ -985,38 +939,38 @@ const AdminDashboard: React.FC = () => {
                 )}
 
                 {/* Resource Form Fields */}
-                {activeTab === 'resources' && (
+                {activeTab === 'resources' && !loadingContent && !loadError && (
                   <>
                     <div>
-                      <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Resource Title</label>
-                      <input
+                      <label htmlFor="admin-field-8" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Resource Title</label>
+                      <input id="admin-field-8"
                         type="text"
                         required
                         value={resourceForm.title}
                         onChange={(e) => setResourceForm({ ...resourceForm, title: e.target.value })}
-                        placeholder="e.g. Statutory Audited Report FY 2024-25"
+                        placeholder="e.g. Annual report 2026"
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
                       />
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Resource Type</label>
-                        <select
+                        <label htmlFor="admin-field-9" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Resource Type</label>
+                        <select id="admin-field-9"
                           value={resourceForm.resourceType}
                           onChange={(e: any) => setResourceForm({ ...resourceForm, resourceType: e.target.value })}
                           className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
                         >
-                          <option value="media">📰 Press Coverage / Media</option>
-                          <option value="award">🏆 Award & Recognition</option>
-                          <option value="financial">📊 Financial & Audit</option>
-                          <option value="annual_report">📑 Annual Statutory Report</option>
-                          <option value="policy">📜 Governance Policy</option>
-                          <option value="blog">✍️ Field Blog / Dispatch</option>
+                          <option value="media">Press Coverage / Media</option>
+                          <option value="award">Award & Recognition</option>
+                          <option value="financial">Financial & Audit</option>
+                          <option value="annual_report">Annual Report</option>
+                          <option value="policy">Policy</option>
+                          <option value="blog">Blog</option>
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Date / Year</label>
-                        <input
+                        <label htmlFor="admin-field-10" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Date / Year</label>
+                        <input id="admin-field-10"
                           type="text"
                           value={resourceForm.dateOrYear}
                           onChange={(e) => setResourceForm({ ...resourceForm, dateOrYear: e.target.value })}
@@ -1027,8 +981,8 @@ const AdminDashboard: React.FC = () => {
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Source / Outlet / Issuer</label>
-                        <input
+                        <label htmlFor="admin-field-11" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Source / Outlet / Issuer</label>
+                        <input id="admin-field-11"
                           type="text"
                           value={resourceForm.outletOrSource}
                           onChange={(e) => setResourceForm({ ...resourceForm, outletOrSource: e.target.value })}
@@ -1037,8 +991,8 @@ const AdminDashboard: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Category / Tier</label>
-                        <input
+                        <label htmlFor="admin-field-12" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Category / Tier</label>
+                        <input id="admin-field-12"
                           type="text"
                           value={resourceForm.categoryOrTier}
                           onChange={(e) => setResourceForm({ ...resourceForm, categoryOrTier: e.target.value })}
@@ -1048,8 +1002,8 @@ const AdminDashboard: React.FC = () => {
                       </div>
                     </div>
                     <div>
-                      <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Summary / Description</label>
-                      <textarea
+                      <label htmlFor="admin-field-13" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Summary / Description</label>
+                      <textarea id="admin-field-13"
                         rows={3}
                         value={resourceForm.summaryOrDescription}
                         onChange={(e) => setResourceForm({ ...resourceForm, summaryOrDescription: e.target.value })}
@@ -1060,13 +1014,34 @@ const AdminDashboard: React.FC = () => {
                   </>
                 )}
 
+                {activeTab === 'resources' && !loadingContent && !loadError && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label htmlFor="resource-external-url" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">External URL</label>
+                      <input id="resource-external-url" type="url" value={resourceForm.externalUrl || ''}
+                        onChange={e => setResourceForm({ ...resourceForm, externalUrl: e.target.value })}
+                        placeholder="https://example.org/article"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500" />
+                    </div>
+                    <div>
+                      <label htmlFor="resource-file-url" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Document URL</label>
+                      <input id="resource-file-url" type="text" value={resourceForm.fileUrl || ''}
+                        onChange={e => setResourceForm({ ...resourceForm, fileUrl: e.target.value })}
+                        placeholder="https://example.org/report.pdf or /uploads/…"
+                        pattern="(https?://.+|/uploads/[A-Za-z0-9_.-]+)"
+                        title="Use an http(s) URL or a path beginning with /uploads/."
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500" />
+                    </div>
+                  </div>
+                )}
+
                 {/* Review Form Fields */}
-                {activeTab === 'reviews' && (
+                {activeTab === 'reviews' && !loadingContent && !loadError && (
                   <>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Reviewer Name</label>
-                        <input
+                        <label htmlFor="admin-field-14" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Reviewer Name</label>
+                        <input id="admin-field-14"
                           type="text"
                           required
                           value={reviewForm.name}
@@ -1076,8 +1051,8 @@ const AdminDashboard: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Role / Designation</label>
-                        <input
+                        <label htmlFor="admin-field-15" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Role / Designation</label>
+                        <input id="admin-field-15"
                           type="text"
                           required
                           value={reviewForm.role}
@@ -1089,8 +1064,8 @@ const AdminDashboard: React.FC = () => {
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Organization / Panchayat</label>
-                        <input
+                        <label htmlFor="admin-field-16" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Organization / Panchayat</label>
+                        <input id="admin-field-16"
                           type="text"
                           required
                           value={reviewForm.organization}
@@ -1100,8 +1075,8 @@ const AdminDashboard: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Location</label>
-                        <input
+                        <label htmlFor="admin-field-17" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Location</label>
+                        <input id="admin-field-17"
                           type="text"
                           value={reviewForm.location}
                           onChange={(e) => setReviewForm({ ...reviewForm, location: e.target.value })}
@@ -1112,8 +1087,8 @@ const AdminDashboard: React.FC = () => {
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Star Rating (1-5)</label>
-                        <select
+                        <label htmlFor="admin-field-18" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Star Rating (1-5)</label>
+                        <select id="admin-field-18"
                           value={reviewForm.rating}
                           onChange={(e) => setReviewForm({ ...reviewForm, rating: Number(e.target.value) })}
                           className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
@@ -1121,11 +1096,13 @@ const AdminDashboard: React.FC = () => {
                           <option value={5}>★★★★★ (5 Stars)</option>
                           <option value={4}>★★★★☆ (4 Stars)</option>
                           <option value={3}>★★★☆☆ (3 Stars)</option>
+                          <option value={2}>★★☆☆☆ (2 Stars)</option>
+                          <option value={1}>★☆☆☆☆ (1 Star)</option>
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Avatar Photo URL</label>
-                        <input
+                        <label htmlFor="admin-field-19" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Avatar Photo URL</label>
+                        <input id="admin-field-19"
                           type="url"
                           value={reviewForm.avatarUrl}
                           onChange={(e) => setReviewForm({ ...reviewForm, avatarUrl: e.target.value })}
@@ -1135,13 +1112,13 @@ const AdminDashboard: React.FC = () => {
                       </div>
                     </div>
                     <div>
-                      <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Comment / Testimonial</label>
-                      <textarea
+                      <label htmlFor="admin-field-20" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Comment / Testimonial</label>
+                      <textarea id="admin-field-20"
                         rows={3}
                         required
                         value={reviewForm.comment}
                         onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })}
-                        placeholder="Write the verified feedback or testimonial..."
+                        placeholder="Write the testimonial…"
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
                       />
                     </div>
@@ -1149,15 +1126,30 @@ const AdminDashboard: React.FC = () => {
                 )}
 
                 {/* Blog Tab Content handled separately below to avoid form nesting */}
+
+                <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-5">
+                  <button
+                    type="button"
+                    onClick={() => { if (!savingRef.current) setShowModal(false); }}
+                    className="px-5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-600 hover:bg-slate-50 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-sm font-extrabold shadow-sm transition-colors"
+                  >
+                    {saving ? 'Saving…' : modalMode === 'create' ? 'Create' : 'Save Changes'}
+                  </button>
+                </div>
+                </fieldset>
               </form>
             </motion.div>
           </motion.div>
         )}
 
-        {/* Render AdminBlogs outside of the edit modal/form logic since it's a full page component */}
-        {activeTab === 'blogs' && !showModal && (
-          <AdminBlogs />
-        )}
+        {activeTab === 'blogs' && !showModal && <AdminBlogs />}
       </AnimatePresence>
     </main>
   );

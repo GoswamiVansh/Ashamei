@@ -26,10 +26,10 @@ const CategoryBar = ({ selectedCategories, onToggle, onClear, hasSearch = false 
           type="button"
           onClick={onClear}
           aria-pressed={noneSelected}
-          className={`inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-bold whitespace-nowrap border transition-colors flex-shrink-0 ${
+          className={`inline-flex items-center gap-2 h-11 px-4 rounded-xl text-sm font-bold whitespace-nowrap border transition-colors flex-shrink-0 ${
             noneSelected
               ? "bg-[#042F2E] text-white border-[#042F2E]"
-              : "bg-white text-gray-600 border-gray-200 hover:border-orange-300 hover:text-orange-600"
+              : "bg-white text-gray-600 border-gray-200 hover:border-orange-300 hover:text-orange-700"
           }`}
         >
           <LayoutGrid size={16} className="flex-shrink-0" />
@@ -44,13 +44,14 @@ const CategoryBar = ({ selectedCategories, onToggle, onClear, hasSearch = false 
               type="button"
               onClick={() => onToggle(category.name)}
               aria-pressed={active}
-              className={`inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-bold whitespace-nowrap border transition-colors flex-shrink-0 ${
+              className={`inline-flex items-center gap-2 h-11 px-4 rounded-xl text-sm font-bold whitespace-nowrap border transition-colors flex-shrink-0 ${
                 active
                   ? "bg-orange-50 text-orange-700 border-orange-300"
-                  : "bg-white text-gray-600 border-gray-200 hover:border-orange-300 hover:text-orange-600"
+                  : "bg-white text-gray-600 border-gray-200 hover:border-orange-300 hover:text-orange-700"
               }`}
             >
               <span
+                aria-hidden="true"
                 className="flex-shrink-0 flex items-center justify-center"
                 style={{ color: active ? undefined : category.color }}
               >
@@ -67,7 +68,7 @@ const CategoryBar = ({ selectedCategories, onToggle, onClear, hasSearch = false 
             type="button"
             onClick={onClear}
             disabled={!canClear}
-            className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl text-sm font-bold whitespace-nowrap border transition-colors bg-gray-50 text-gray-600 border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-gray-50 disabled:hover:text-gray-600 disabled:hover:border-gray-200"
+            className="inline-flex items-center gap-1.5 h-11 px-4 rounded-xl text-sm font-bold whitespace-nowrap border transition-colors bg-gray-50 text-gray-600 border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-gray-50 disabled:hover:text-gray-600 disabled:hover:border-gray-200"
           >
             <X size={15} className="flex-shrink-0" />
             Clear all

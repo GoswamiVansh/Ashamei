@@ -21,6 +21,7 @@ export interface BlogPost {
   createdAt: string;
   updatedAt: string;
   featuredImage?: string | { url: string; key?: string };
+  attachments?: { key: string; name: string; size: number }[];
   tags: string[];
   isFeatured: boolean;
   status: PostStatus;

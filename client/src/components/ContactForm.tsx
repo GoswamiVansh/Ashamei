@@ -14,6 +14,7 @@ const ContactForm = () => {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     setLoading(true);
     setStatus(null);
 
@@ -35,7 +36,7 @@ const ContactForm = () => {
   return (
     <form onSubmit={handleSubmit} className="bg-white rounded-3xl shadow-xl border border-gray-100 p-8 sm:p-10 space-y-6">
       <div>
-        <h3 className="text-2xl font-black text-[#042F2E]">Send Us a Message</h3>
+        <h2 className="text-2xl font-black text-[#042F2E]">Send Us a Message</h2>
         <p className="text-sm text-gray-500 mt-1">We typically respond within 24 hours.</p>
       </div>
 
@@ -47,11 +48,13 @@ const ContactForm = () => {
           <input
             type="text"
             id="contact-name"
+            name="name"
+            autoComplete="name"
             placeholder="John Doe"
             value={formData.name}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             required
-            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:bg-white focus:border-orange-500 transition-all"
+            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:bg-white focus:border-orange-500 transition-all"
           />
         </div>
 
@@ -62,11 +65,13 @@ const ContactForm = () => {
           <input
             type="email"
             id="contact-email"
+            name="email"
+            autoComplete="email"
             placeholder="john@example.com"
             value={formData.email}
             onChange={(e) => setFormData({ ...formData, email: e.target.value })}
             required
-            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:bg-white focus:border-orange-500 transition-all"
+            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:bg-white focus:border-orange-500 transition-all"
           />
         </div>
       </div>
@@ -82,7 +87,7 @@ const ContactForm = () => {
           value={formData.subject}
           onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
           required
-          className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:bg-white focus:border-orange-500 transition-all"
+          className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:bg-white focus:border-orange-500 transition-all"
         />
       </div>
 
@@ -97,20 +102,21 @@ const ContactForm = () => {
           value={formData.message}
           onChange={(e) => setFormData({ ...formData, message: e.target.value })}
           required
-          className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:bg-white focus:border-orange-500 transition-all resize-none"
+          className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:bg-white focus:border-orange-500 transition-all resize-none"
         />
       </div>
 
       <button
         type="submit"
         disabled={loading}
-        className="w-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold py-4 rounded-xl shadow-lg shadow-orange-500/25 transition-all text-sm uppercase tracking-wider disabled:opacity-50"
+        className="w-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-[#042F2E] font-bold py-4 rounded-xl shadow-lg shadow-orange-500/25 transition-all text-sm uppercase tracking-wider disabled:opacity-50"
       >
         {loading ? '⏳ Sending Message...' : '📧 Send Message'}
       </button>
 
       {status && (
         <div
+          role={status.type === 'error' ? 'alert' : 'status'}
           className={`p-4 rounded-xl text-sm font-medium ${
             status.type === 'success' ? 'bg-teal-50 text-teal-800 border border-teal-200' : 'bg-red-50 text-red-800 border border-red-200'
           }`}

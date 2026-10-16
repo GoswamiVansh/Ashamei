@@ -1,16 +1,17 @@
 /**
  * Centralized API configuration.
  *
- * In development Vite serves at localhost and the API runs at localhost:5000.
- * In production, set VITE_API_URL in the Vercel / Netlify dashboard to your
- * deployed API origin (e.g. "https://api.ashamei.in"). Vite inlines these
- * values at build time so they end up as string literals in the bundle.
+ * Set VITE_API_URL=/ to use same-origin requests. In development the Vite
+ * proxy forwards these to DEV_API_TARGET; Docker nginx does this in production.
+ * An explicit external VITE_API_URL can be used with an API origin whose CORS
+ * and cookie settings permit it. Vite inlines this value at build time.
  */
 
 /** The server origin — no trailing slash. */
-export const API_URL: string =
-  (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ||
-  'http://localhost:5000';
+const configuredApiUrl = import.meta.env.VITE_API_URL as string | undefined;
+export const API_URL: string = configuredApiUrl === undefined
+  ? (import.meta.env.DEV ? 'http://localhost:5000' : '')
+  : configuredApiUrl.trim().replace(/\/+$/, '');
 
 /** The base path for all REST endpoints. */
 export const API_BASE: string = `${API_URL}/api`;

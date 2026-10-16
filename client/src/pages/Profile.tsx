@@ -1,6 +1,7 @@
+import { apiFetch } from '../utils/apiFetch';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Camera, Check, FileText, ShieldCheck, User as UserIcon } from 'lucide-react';
+import { Camera, Check, FileText, Heart, ShieldCheck, User as UserIcon } from 'lucide-react';
 import { useUser } from '../context/userContext';
 import resolveMediaUrl from '../utils/mediaUrl';
 
@@ -60,7 +61,7 @@ const Profile = () => {
         formData.append('newPassword', newPassword);
       }
 
-      const res = await fetch(`${API_BASE}/auth/me`, {
+      const res = await apiFetch(`${API_BASE}/auth/me`, {
         method: 'PATCH',
         credentials: 'include',
         body: formData,
@@ -237,13 +238,22 @@ const Profile = () => {
           )}
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-8 border-t border-gray-100">
-            <Link
-              to="/myblogs"
-              className="inline-flex items-center justify-center gap-2 h-12 px-5 rounded-xl bg-white border border-gray-200 text-[#042F2E] text-sm font-bold hover:border-orange-300 hover:text-orange-600 transition-colors"
-            >
-              <FileText size={16} />
-              My Blogs
-            </Link>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <Link
+                to="/myblogs"
+                className="inline-flex items-center justify-center gap-2 h-12 px-5 rounded-xl bg-white border border-gray-200 text-[#042F2E] text-sm font-bold hover:border-orange-300 hover:text-orange-600 transition-colors"
+              >
+                <FileText size={16} />
+                My Blogs
+              </Link>
+              {/* <Link
+                to="/my-donations"
+                className="inline-flex items-center justify-center gap-2 h-12 px-5 rounded-xl bg-white border border-gray-200 text-[#042F2E] text-sm font-bold hover:border-orange-300 hover:text-orange-600 transition-colors"
+              >
+                <Heart size={16} />
+                My Donations
+              </Link> */}
+            </div>
             <button
               type="submit"
               disabled={saving}

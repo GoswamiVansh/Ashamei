@@ -72,7 +72,7 @@ const Media = () => {
   const filtered = filter === 'All' ? pressReleases : pressReleases.filter((p) => p.category === filter);
 
   return (
-    <main className="bg-white overflow-hidden">
+    <main className="bg-white overflow-x-clip">
       {/* Hero */}
       <section className="bg-[#042F2E] text-white pt-28 pb-16 sm:pt-32 sm:pb-20 relative overflow-hidden">
         <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#f97316_1px,transparent_1px)] [background-size:24px_24px]" />

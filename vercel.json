@@ -2,10 +2,35 @@
   "buildCommand": "cd client && npm install && npm run build",
   "outputDirectory": "client/dist",
   "framework": "vite",
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/index.html", "destination": "/", "permanent": true },
+    { "source": "/about/index.html", "destination": "/about", "permanent": true },
+    { "source": "/programs/index.html", "destination": "/programs", "permanent": true },
+    { "source": "/programs/health-sector/index.html", "destination": "/programs/health-sector", "permanent": true },
+    { "source": "/programs/research-development-education/index.html", "destination": "/programs/research-development-education", "permanent": true },
+    { "source": "/programs/livelihood-financial-inclusion/index.html", "destination": "/programs/livelihood-financial-inclusion", "permanent": true },
+    { "source": "/programs/csr-activities/index.html", "destination": "/programs/csr-activities", "permanent": true },
+    { "source": "/programs/financial-assistance/index.html", "destination": "/programs/financial-assistance", "permanent": true },
+    { "source": "/get-involved/index.html", "destination": "/get-involved", "permanent": true },
+    { "source": "/contact/index.html", "destination": "/contact", "permanent": true },
+    { "source": "/blogs/index.html", "destination": "/blogs", "permanent": true }
+  ],
   "rewrites": [
+    { "source": "/", "destination": "/index.html" },
+    { "source": "/about", "destination": "/about/index.html" },
+    { "source": "/programs", "destination": "/programs/index.html" },
+    { "source": "/programs/health-sector", "destination": "/programs/health-sector/index.html" },
+    { "source": "/programs/research-development-education", "destination": "/programs/research-development-education/index.html" },
+    { "source": "/programs/livelihood-financial-inclusion", "destination": "/programs/livelihood-financial-inclusion/index.html" },
+    { "source": "/programs/csr-activities", "destination": "/programs/csr-activities/index.html" },
+    { "source": "/programs/financial-assistance", "destination": "/programs/financial-assistance/index.html" },
+    { "source": "/get-involved", "destination": "/get-involved/index.html" },
+    { "source": "/contact", "destination": "/contact/index.html" },
+    { "source": "/blogs", "destination": "/blogs/index.html" },
     {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "source": "/((?!api(?:/|$)|uploads(?:/|$)|assets(?:/|$)|optimized(?:/|$)|fonts(?:/|$)|\\.well-known(?:/|$)|robots\\.txt$|sitemap\\.xml$|llms\\.txt$).*)",
+      "destination": "/app.html"
     }
   ]
 }

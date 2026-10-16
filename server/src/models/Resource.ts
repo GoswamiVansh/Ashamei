@@ -1,3 +1,4 @@
+import { isSafeMediaUrl } from '../middleware/validation';
 import mongoose, { Schema, Document, model, models } from 'mongoose';
 
 export interface IResource extends Document {
@@ -14,7 +15,7 @@ export interface IResource extends Document {
 
 const ResourceSchema = new Schema<IResource>(
   {
-    title: { type: String, required: true },
+    title: { type: String, required: true, trim: true },
     resourceType: {
       type: String,
       required: true,
@@ -25,8 +26,8 @@ const ResourceSchema = new Schema<IResource>(
     summaryOrDescription: { type: String, default: '' },
     categoryOrTier: { type: String, default: 'General' },
     outletOrSource: { type: String, default: 'Ashamei Foundation' },
-    externalUrl: { type: String, default: '' },
-    fileUrl: { type: String, default: '' },
+    externalUrl: { type: String, validate: { validator: isSafeMediaUrl, message: 'Use an http(s) URL or uploaded file path.' }, default: '' },
+    fileUrl: { type: String, validate: { validator: isSafeMediaUrl, message: 'Use an http(s) URL or uploaded file path.' }, default: '' },
   },
   { timestamps: true }
 );

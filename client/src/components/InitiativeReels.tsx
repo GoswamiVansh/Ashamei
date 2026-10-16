@@ -1,11 +1,15 @@
+import { apiFetch } from '../utils/apiFetch';
 import React, { useState, useRef, useCallback, useEffect, memo } from 'react';
-import { Play, Pause, Volume2, VolumeX, Maximize2, X, AlertCircle } from 'lucide-react';
+import { Play, Pause, Volume2, VolumeX, ChevronLeft, ChevronRight, Clapperboard } from 'lucide-react';
+import { useInView, useReducedMotion } from 'framer-motion';
 import { API_BASE } from '../utils/config';
 import resolveMediaUrl from '../utils/mediaUrl';
 import { Swiper, SwiperSlide } from 'swiper/react';
-import { Autoplay } from 'swiper/modules';
+import { A11y, Autoplay, Keyboard } from 'swiper/modules';
 import type { Swiper as SwiperType } from 'swiper';
 import 'swiper/css';
+import ReelsEntranceLayout from './ReelsEntranceLayout';
+import ResponsiveImage from './ResponsiveImage';
 
 interface ReelData {
   _id: string;
@@ -15,6 +19,7 @@ interface ReelData {
   title?: string;
   category?: string;
   location?: string;
+  views?: string;
 }
 
 const sampleReels: ReelData[] = [
@@ -23,42 +28,42 @@ const sampleReels: ReelData[] = [
     title: 'Last-Mile Mobile Diagnostic Clinic in Tribal Rajasthan',
     category: 'Healthcare',
     location: 'Udaipur District, Rajasthan',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=600&q=80',
+    thumbnailUrl: '/source-images/photo-1584515979956-d9f6e5d09982.bd535c55b0d2.webp',
   },
   {
     _id: 'reel-2',
     title: 'First-Generation Girls Learning Coding in Rural Bihar',
     category: 'Education',
     location: 'Gaya District, Bihar',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=600&q=80',
+    thumbnailUrl: '/source-images/photo-1509062522246-3755977927d7.d3fc48b49220.webp',
   },
   {
     _id: 'reel-3',
     title: 'Women SHG Federation Disbursing Revolving Micro-Loans',
     category: 'Livelihoods',
     location: 'Koraput District, Odisha',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=600&q=80',
+    thumbnailUrl: '/source-images/photo-1509099836639-18ba1795216d.856b1ffa6dd0.webp',
   },
   {
     _id: 'reel-4',
     title: 'Statutory CSR Field Audit & Community Ownership',
     category: 'CSR & Impact',
-    location: 'Field HQ & 5 States',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1531545514256-b1400bc00f31?auto=format&fit=crop&w=800&q=80',
+    location: 'Community Fieldwork',
+    thumbnailUrl: '/source-images/photo-1582213782179-e0d53f98f2ca.48ce03dfec81.webp',
   },
   {
     _id: 'reel-5',
     title: 'Solar Drinking Water Filtration Unit Maintenance by Youth',
     category: 'Rural Infrastructure',
     location: 'Bastar District, Chhattisgarh',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1541971875076-8f970d573be6?auto=format&fit=crop&w=600&q=80',
+    thumbnailUrl: '/source-images/photo-1509391366360-2e959784a276.5d117c02c7f5.webp',
   },
   {
     _id: 'reel-6',
     title: 'Remedial Evening Schooling for Agrarian Children',
     category: 'Education',
     location: 'Mirzapur District, UP',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=600&q=80',
+    thumbnailUrl: '/source-images/photo-1488521787991-ed7bbaae773c.c8a95940546c.webp',
   },
 ];
 
@@ -72,162 +77,45 @@ interface VideoCardProps {
   title?: string;
   category?: string;
   location?: string;
-  onClick?: () => void;
+  isCentered?: boolean;
+  shouldPlay?: boolean;
+  views?: string;
+  onClick?: React.MouseEventHandler<HTMLButtonElement>;
 }
 
-const VideoCard: React.FC<VideoCardProps> = memo(({ thumbnailUrl, videoUrl, externalLink, title, category, location, onClick }) => {
+const VideoCard: React.FC<VideoCardProps> = memo(({ thumbnailUrl, videoUrl, externalLink, title, category, views, isCentered = true, shouldPlay = false, onClick }) => {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const cardRef = useRef<HTMLButtonElement>(null);
+  const cardVisible = useInView(cardRef, { amount: 0.01 });
+  const previewPlaying = isCentered && shouldPlay && cardVisible;
+  const [duration, setDuration] = useState('');
+  const [hasLoaded, setHasLoaded] = useState(false);
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (previewPlaying) { setHasLoaded(true); video.muted = true; void video.play().catch(() => {}); }
+    else video.pause();
+  }, [previewPlaying, videoUrl]);
   return (
-    <div
-      onClick={onClick}
-      className="video-card-wrapper w-full h-full relative cursor-pointer group"
-      style={{
-        borderRadius: "20px",
-        overflow: "hidden",
-      }}
-    >
-      {/* Video or Thumbnail */}
-      {videoUrl ? (
-        <video
-          src={resolveMediaUrl(videoUrl)}
-          muted
-          autoPlay
-          loop
-          playsInline
-          crossOrigin="anonymous"
-          preload="metadata"
-          poster={resolveMediaUrl(thumbnailUrl)}
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            display: "block",
-            transform: "scale(1.01)",
-          }}
-        />
-      ) : (
-        <img
-          src={resolveMediaUrl(thumbnailUrl)}
-          alt={title || "Reel"}
-          loading="lazy"
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            display: "block",
-          }}
-          className="group-hover:scale-105 transition-transform duration-700"
-        />
-      )}
-
-      {/* Dark gradient overlay matching AWG pattern exactly */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          background: "linear-gradient(180deg, transparent 40%, rgba(0,0,0,0.85) 100%)",
-          pointerEvents: "none",
-        }}
-      />
-
-      {/* Top Category/Location Badges */}
-      {(category || location) && (
-        <div
-          style={{
-            position: "absolute",
-            top: "16px",
-            left: "16px",
-            right: "16px",
-            zIndex: 10,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "8px",
-          }}
-        >
-          {category && (
-            <span
-              style={{
-                background: "rgba(0,0,0,0.6)",
-                backdropFilter: "blur(8px)",
-                border: "1px solid rgba(255,255,255,0.2)",
-                color: "#fb923c",
-                padding: "4px 10px",
-                borderRadius: "20px",
-                fontSize: "10px",
-                fontWeight: 800,
-                textTransform: "uppercase",
-                letterSpacing: "0.05em",
-              }}
-            >
-              🎬 {category}
-            </span>
-          )}
-        </div>
-      )}
-
-      {/* Center Play Indicator */}
-      <div
-        style={{
-          position: "absolute",
-          top: "50%",
-          left: "50%",
-          transform: "translate(-50%, -50%)",
-          zIndex: 10,
-          width: "56px",
-          height: "56px",
-          borderRadius: "50%",
-          background: "rgba(249, 115, 22, 0.9)",
-          color: "white",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          boxShadow: "0 8px 24px rgba(249, 115, 22, 0.4)",
-          transition: "transform 0.3s ease",
-        }}
-        className="group-hover:scale-110"
-      >
-        <svg style={{ width: "24px", height: "24px", fill: "currentColor", marginLeft: "2px" }} viewBox="0 0 24 24">
-          <path d="M8 5v14l11-7z" />
-        </svg>
-      </div>
-
-      {/* Title overlay */}
-      {title && (
-        <div
-          style={{
-            position: "absolute",
-            bottom: "20px",
-            left: "20px",
-            right: "20px",
-            zIndex: 10,
-          }}
-        >
-          {location && (
-            <p
-              style={{
-                color: "#5eead4",
-                fontSize: "11px",
-                fontWeight: 700,
-                marginBottom: "4px",
-              }}
-            >
-              📍 {location}
-            </p>
-          )}
-          <p
-            style={{
-              color: "white",
-              fontSize: "14px",
-              fontWeight: 700,
-              lineHeight: 1.35,
-              textShadow: "0 2px 4px rgba(0,0,0,0.8)",
-            }}
-          >
-            {title}
-          </p>
-        </div>
-      )}
-    </div>
+    <button ref={cardRef} inert={!cardVisible} type="button" className="video-card-wrapper" onClick={onClick}
+      aria-label={`${isCentered ? (videoUrl ? 'Play' : 'View') : 'Center'} ${title || 'community initiative'}`}>
+      {videoUrl ? <video ref={videoRef} src={previewPlaying || hasLoaded ? resolveMediaUrl(videoUrl) : undefined}
+        poster={resolveMediaUrl(thumbnailUrl)} autoPlay={previewPlaying} muted loop playsInline
+        preload={previewPlaying ? 'metadata' : 'none'} aria-hidden="true" tabIndex={-1} className="reel-card__media"
+        onLoadedMetadata={event => {
+          const seconds = event.currentTarget.duration;
+          if (Number.isFinite(seconds)) setDuration(`${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`);
+        }} /> : <ResponsiveImage src={resolveMediaUrl(thumbnailUrl)} alt="" loading="lazy" sizes="(max-width: 1023px) 268px, 400px" className="reel-card__media" />}
+      <span className="reel-card__shade" aria-hidden="true" />
+      <span className="reel-card__top"><Clapperboard size={24} aria-hidden="true" /><span>{duration || (videoUrl ? 'Video' : 'Story')}</span></span>
+      {(videoUrl || externalLink) && !isCentered && <span className="reel-card__play" aria-hidden="true"><Play size={21} fill="currentColor" /></span>}
+      <span className="reel-card__caption">
+        {category && <span className="reel-card__category block">{category}</span>}
+        <span className="reel-card__title">{title}</span>
+        <span className="reel-card__rule" aria-hidden="true" />
+        {views && <span className="reel-card__views block">{views}</span>}
+      </span>
+    </button>
   );
 });
 VideoCard.displayName = "VideoCard";
@@ -239,19 +127,32 @@ interface ReelsModalProps {
   videos: ReelData[];
   startIndex: number;
   onClose: () => void;
+  returnFocusTo?: HTMLButtonElement | null;
 }
 
-const ReelsModal: React.FC<ReelsModalProps> = ({ videos, startIndex, onClose }) => {
+const ReelsModal: React.FC<ReelsModalProps> = ({ videos, startIndex, onClose, returnFocusTo }) => {
   const [currentIndex, setCurrentIndex] = useState(startIndex);
   const [isMuted, setIsMuted] = useState(true);
   const [progress, setProgress] = useState(0);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [playing, setPlaying] = useState(true);
+  const containerRef = useRef<HTMLDialogElement>(null);
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
   const touchStartY = useRef(0);
   const isScrolling = useRef(false);
 
+  useEffect(() => {
+    const dialog = containerRef.current;
+    const previousFocus = returnFocusTo || (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    if (dialog && !dialog.open) dialog.showModal();
+    return () => {
+      dialog?.close();
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
+  }, []);
+
   // Play current video, pause others
   useEffect(() => {
+    setProgress(0);
     videoRefs.current.forEach((video, idx) => {
       if (!video) return;
       if (idx === currentIndex) {
@@ -266,7 +167,11 @@ const ReelsModal: React.FC<ReelsModalProps> = ({ videos, startIndex, onClose }) 
         video.currentTime = 0;
       }
     });
-  }, [currentIndex, isMuted]);
+  }, [currentIndex]);
+
+  useEffect(() => {
+    videoRefs.current.forEach(video => { if (video) video.muted = isMuted; });
+  }, [isMuted]);
 
   // Progress bar
   useEffect(() => {
@@ -288,10 +193,12 @@ const ReelsModal: React.FC<ReelsModalProps> = ({ videos, startIndex, onClose }) 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
       if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
-        setCurrentIndex(prev => Math.min(prev + 1, videos.length - 1));
+        e.preventDefault();
+        setCurrentIndex(prev => (prev + 1) % videos.length);
       }
       if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
-        setCurrentIndex(prev => Math.max(prev - 1, 0));
+        e.preventDefault();
+        setCurrentIndex(prev => (prev - 1 + videos.length) % videos.length);
       }
       if (e.key === 'm' || e.key === 'M') {
         setIsMuted(prev => !prev);
@@ -299,10 +206,11 @@ const ReelsModal: React.FC<ReelsModalProps> = ({ videos, startIndex, onClose }) 
     };
 
     document.addEventListener('keydown', handleKeyDown);
+    const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = '';
+      document.body.style.overflow = previousOverflow;
     };
   }, [onClose, videos.length]);
 
@@ -311,8 +219,8 @@ const ReelsModal: React.FC<ReelsModalProps> = ({ videos, startIndex, onClose }) 
     isScrolling.current = true;
 
     setCurrentIndex(prev => {
-      if (direction === 'down') return Math.min(prev + 1, videos.length - 1);
-      return Math.max(prev - 1, 0);
+      if (direction === 'down') return (prev + 1) % videos.length;
+      return (prev - 1 + videos.length) % videos.length;
     });
 
     setTimeout(() => {
@@ -351,12 +259,21 @@ const ReelsModal: React.FC<ReelsModalProps> = ({ videos, startIndex, onClose }) 
   const currentVideo = videos[currentIndex];
 
   return (
-    <div
+    <dialog
       ref={containerRef}
+      aria-label={currentVideo.title || 'Community initiative viewer'}
+      onCancel={event => { event.preventDefault(); onClose(); }}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
       style={{
         position: 'fixed',
+        margin: 0,
+        padding: 0,
+        border: 0,
+        width: '100vw',
+        height: '100dvh',
+        maxWidth: 'none',
+        maxHeight: 'none',
         inset: 0,
         zIndex: 9999,
         background: '#000',
@@ -380,6 +297,8 @@ const ReelsModal: React.FC<ReelsModalProps> = ({ videos, startIndex, onClose }) 
         {videos.map((video, idx) => (
           <div
             key={`${video._id}-${idx}`}
+            inert={idx !== currentIndex}
+            aria-hidden={idx !== currentIndex}
             style={{
               position: 'absolute',
               inset: 0,
@@ -399,7 +318,9 @@ const ReelsModal: React.FC<ReelsModalProps> = ({ videos, startIndex, onClose }) 
                 loop
                 playsInline
                 muted={isMuted}
-                preload={Math.abs(idx - currentIndex) <= 1 ? 'auto' : 'none'}
+                preload={idx === currentIndex ? 'metadata' : 'none'}
+                onPlay={() => setPlaying(true)}
+                onPause={() => setPlaying(false)}
                 style={{
                   width: '100%',
                   height: '100%',
@@ -421,7 +342,7 @@ const ReelsModal: React.FC<ReelsModalProps> = ({ videos, startIndex, onClose }) 
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'flex-end',
-                  padding: '32px 24px',
+                  padding: video.externalLink ? '32px 24px 100px' : '32px 24px',
                 }}
               >
                 {/* Title and metadata in modal when no video clip attached */}
@@ -564,6 +485,8 @@ const ReelsModal: React.FC<ReelsModalProps> = ({ videos, startIndex, onClose }) 
 
         {/* Close button */}
         <button
+          type="button"
+          autoFocus
           onClick={onClose}
           aria-label="Close reels viewer"
           style={{
@@ -571,8 +494,8 @@ const ReelsModal: React.FC<ReelsModalProps> = ({ videos, startIndex, onClose }) 
             top: '20px',
             right: '20px',
             zIndex: 30,
-            width: '40px',
-            height: '40px',
+            width: '44px',
+            height: '44px',
             borderRadius: '50%',
             background: 'rgba(0,0,0,0.6)',
             border: '1px solid rgba(255,255,255,0.2)',
@@ -587,6 +510,15 @@ const ReelsModal: React.FC<ReelsModalProps> = ({ videos, startIndex, onClose }) 
         >
           ✕
         </button>
+
+        <div className="absolute right-5 top-20 z-30 flex flex-col gap-3">
+          {currentVideo.videoUrl && <>
+            <button type="button" className="flex h-11 w-11 items-center justify-center rounded-full bg-black/80 text-white" aria-label={playing ? 'Pause video' : 'Play video'} onClick={() => { const video = videoRefs.current[currentIndex]; if (video) { if (video.paused) void video.play().catch(() => {}); else video.pause(); } }}>{playing ? <Pause size={20} aria-hidden="true" /> : <Play size={20} aria-hidden="true" />}</button>
+            <button type="button" className="flex h-11 w-11 items-center justify-center rounded-full bg-black/80 text-white" aria-label={isMuted ? 'Unmute video' : 'Mute video'} onClick={() => setIsMuted(value => !value)}>{isMuted ? <VolumeX size={20} aria-hidden="true" /> : <Volume2 size={20} aria-hidden="true" />}</button>
+          </>}
+          <button type="button" className="flex h-11 w-11 items-center justify-center rounded-full bg-black/80 text-white" aria-label="Previous initiative" onClick={() => navigate('up')}><ChevronLeft size={20} aria-hidden="true" /></button>
+          <button type="button" className="flex h-11 w-11 items-center justify-center rounded-full bg-black/80 text-white" aria-label="Next initiative" onClick={() => navigate('down')}><ChevronRight size={20} aria-hidden="true" /></button>
+        </div>
 
         {/* Counter Badge */}
         <div
@@ -607,7 +539,7 @@ const ReelsModal: React.FC<ReelsModalProps> = ({ videos, startIndex, onClose }) 
           {currentIndex + 1} / {videos.length}
         </div>
       </div>
-    </div>
+    </dialog>
   );
 };
 
@@ -616,185 +548,116 @@ const ReelsModal: React.FC<ReelsModalProps> = ({ videos, startIndex, onClose }) 
 /* -------------------------------------------------------------------------- */
 const InitiativeReels: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
+  const [activeSlot, setActiveSlot] = useState(0);
+  const [transforming, setTransforming] = useState(false);
   const [modalStartIndex, setModalStartIndex] = useState(0);
+  const [viewerVideos, setViewerVideos] = useState<ReelData[]>([]);
   const [reels, setReels] = useState<ReelData[]>(sampleReels);
   const swiperRef = useRef<SwiperType | null>(null);
+  const pendingCenterRef = useRef<number | null>(null);
+  const modalTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const inView = useInView(sectionRef, { amount: 0.15 });
+  const reducedMotion = useReducedMotion();
+  const [swiperReady, setSwiperReady] = useState(0);
+  const [pageVisible, setPageVisible] = useState(true);
+  const [focused, setFocused] = useState(false);
+  const [hovered, setHovered] = useState(false);
 
   useEffect(() => {
-    fetch(`${API_BASE}/admin/reels`)
-      .then((res) => res.json())
+    const swiper = swiperRef.current;
+    if (!swiper || swiper.destroyed) return;
+    if (!inView || !pageVisible || reels.length < 2 || reducedMotion || focused || hovered || modalOpen || transforming) {
+      swiper.autoplay.stop();
+    } else swiper.autoplay.start();
+  }, [inView, pageVisible, reels.length, reducedMotion, focused, hovered, modalOpen, transforming, swiperReady]);
+
+  useEffect(() => {
+    const updateVisibility = () => setPageVisible(document.visibilityState !== 'hidden');
+    updateVisibility();
+    document.addEventListener('visibilitychange', updateVisibility);
+    return () => document.removeEventListener('visibilitychange', updateVisibility);
+  }, []);
+
+  // Repeat short lists so loop mode has enough slides at the widest breakpoint.
+  // Playback and the viewer still use the unique source list and original indexes.
+  const copies = reels.length > 1 ? Math.ceil(12 / reels.length) : 1;
+  const carouselReels = Array.from({ length: copies }, () => reels).flat();
+
+  useEffect(() => {
+    // Public read endpoint — the admin route this used to call returns 401 for
+    // every visitor, so the section silently rendered placeholder reels forever.
+    apiFetch(`${API_BASE}/reels`)
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (data.success && data.data && data.data.length > 0) {
+        if (data?.success && data.data?.length > 0) {
           setReels(data.data);
         }
       })
-      .catch((err) => console.error('Failed to fetch reels:', err));
+      .catch(() => {
+        // Keep the built-in samples on screen rather than an empty carousel.
+      });
   }, []);
 
-  const handleCardClick = useCallback((idx: number) => {
-    if (!swiperRef.current) return;
-    
-    // If clicking the already globally active card, open the full screen modal
-    if (swiperRef.current.realIndex === idx) {
-      setModalStartIndex(idx);
-      setModalOpen(true);
-    } else {
-      // Otherwise smoothly scroll it to the center
-      swiperRef.current.slideToLoop(idx);
+  const handleCardClick = useCallback((idx: number, trigger: HTMLButtonElement) => {
+    const swiper = swiperRef.current;
+    if (!swiper || swiper.destroyed || swiper.allowClick === false) return;
+    if (swiper.realIndex !== idx) {
+      if (swiper.animating) pendingCenterRef.current = idx;
+      else swiper.slideToLoop(idx);
+      return;
+    }
+    if (swiper.animating) return;
+    pendingCenterRef.current = null;
+    modalTriggerRef.current = trigger;
+    swiper.autoplay.stop();
+    setViewerVideos(reels);
+    setModalStartIndex(idx % reels.length);
+    setModalOpen(true);
+  }, [reels]);
+
+  const finishSlide = useCallback((swiper: SwiperType) => {
+    const requested = pendingCenterRef.current;
+    pendingCenterRef.current = null;
+    if (requested !== null && !swiper.destroyed && requested !== swiper.realIndex) {
+      swiper.slideToLoop(requested);
     }
   }, []);
 
-  // Duplicate videos to prevent Swiper loop warnings if there are too few slides
-  let displayVideos = [...reels];
-  while (displayVideos.length > 0 && displayVideos.length < 15) {
-    displayVideos = [...displayVideos, ...reels];
-  }
-
   return (
     <>
-      <section
-        className="py-16 sm:py-24"
-        style={{
-          background: 'linear-gradient(180deg, #042F2E 0%, #031e1d 100%)',
-          position: 'relative',
-          overflow: 'hidden',
-        }}
-      >
-        {/* Decorative background gradients */}
-        <div
-          style={{
-            position: 'absolute',
-            top: '-100px',
-            right: '-100px',
-            width: '400px',
-            height: '400px',
-            borderRadius: '50%',
-            background: 'radial-gradient(circle, rgba(249,115,22,0.12) 0%, transparent 70%)',
-            pointerEvents: 'none',
-          }}
-        />
-        <div
-          style={{
-            position: 'absolute',
-            bottom: '-80px',
-            left: '-80px',
-            width: '300px',
-            height: '300px',
-            borderRadius: '50%',
-            background: 'radial-gradient(circle, rgba(20,184,166,0.12) 0%, transparent 70%)',
-            pointerEvents: 'none',
-          }}
-        />
-
-        {/* Section Header exactly formatted to match AWG typography & layout */}
-        <div style={{ textAlign: 'center', marginBottom: '48px', padding: '0 20px' }}>
-          <p
-            style={{
-              fontSize: '11px',
-              textTransform: 'uppercase',
-              letterSpacing: '0.3em',
-              fontWeight: 800,
-              marginBottom: '12px',
-              color: '#fb923c',
-            }}
-          >
-            ✦ On-Ground Field Action ✦
-          </p>
-          <h2
-            className="text-3xl sm:text-4xl md:text-5xl font-black text-white tracking-tight"
-            style={{
-              marginBottom: '14px',
-            }}
-          >
-            Watch Our Ground Initiatives
-          </h2>
-          <p style={{ color: 'rgba(204,251,241,0.8)', fontSize: '15px', maxWidth: '520px', margin: '0 auto', lineHeight: 1.6 }}>
-            Authentic on-ground visual dispatches from our primary healthcare camps, rural learning hubs, and women self-help cooperatives across India.
-          </p>
-        </div>
-
-        {/* Swiper Carousel exact to AWG scrolling pattern */}
-        <div style={{ padding: '20px 0', width: '100%', overflow: 'hidden' }}>
-          <Swiper
-            modules={[Autoplay]}
-            autoplay={{
-              delay: 2000,
-              disableOnInteraction: false,
-              pauseOnMouseEnter: true,
-            }}
-            onSwiper={(swiper) => {
-              swiperRef.current = swiper;
-            }}
-            loop={true}
-            centeredSlides={true}
-            slidesPerView={"auto"}
-            grabCursor={true}
-            speed={700}
-            className="reels-swiper"
-          >
-            {displayVideos.map((video, idx) => (
-              <SwiperSlide key={`${video._id}-${idx}`}>
-                <VideoCard
-                  thumbnailUrl={video.thumbnailUrl}
-                  videoUrl={video.videoUrl}
-                  externalLink={video.externalLink}
-                  title={video.title}
-                  category={video.category}
-                  location={video.location}
-                  onClick={() => handleCardClick(idx % reels.length)}
-                />
-              </SwiperSlide>
-            ))}
-          </Swiper>
-        </div>
-
-        {/* Global Swiper styles identical to AWG pattern with Ashamei colors */}
-        <style>{`
-          .reels-swiper {
-            width: 100%;
-            padding-top: 20px;
-            padding-bottom: 50px;
-          }
-          
-          .reels-swiper .swiper-slide {
-            width: min(260px, 78vw) !important;
-            height: min(450px, 132vw) !important;
-            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-            transform: scale(0.88);
-            opacity: 0.55;
-            z-index: 0;
-            border: 2px solid transparent;
-            border-radius: 20px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
-          }
-
-          @media (min-width: 640px) {
-            .reels-swiper .swiper-slide {
-              width: 320px !important;
-              height: 540px !important;
-              transform: scale(0.85);
-            }
-          }
-
-          /* Active specific styles */
-          .reels-swiper .swiper-slide-active {
-            transform: scale(1);
-            opacity: 1;
-            z-index: 10;
-            border: 2px solid rgba(249,115,22,0.7);
-            box-shadow: 0 20px 60px rgba(249,115,22,0.35), 0 0 30px rgba(249,115,22,0.15);
-          }
-        `}</style>
+      <section ref={sectionRef} id="reels" aria-labelledby="initiatives-heading" className="reels-experience">
+        <ReelsEntranceLayout swiperRef={swiperRef} swiperReady={swiperReady} reducedMotion={reducedMotion} count={reels.length} onTransformingChange={setTransforming}
+          activeIndex={activeSlot % reels.length}>
+          <div onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(true); }}
+            onPointerLeave={event => { if (event.pointerType === 'mouse') setHovered(false); }}
+            onFocusCapture={event => setFocused(event?.target?.matches?.(':focus-visible') ?? true)}
+            onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
+            <Swiper key={reels.map(reel => reel._id).join(':')} modules={[A11y, Autoplay, Keyboard]}
+              autoplay={reducedMotion || reels.length < 2 ? false : { delay: 5000, disableOnInteraction: false, pauseOnMouseEnter: false }}
+              onSwiper={swiper => { swiperRef.current = swiper; pendingCenterRef.current = null; setSwiperReady(value => value + 1); }}
+              onSlideChange={swiper => setActiveSlot(swiper.realIndex)} onTransitionEnd={finishSlide}
+              loop={reels.length > 1} watchSlidesProgress keyboard={{ enabled: true, onlyInViewport: true }}
+              a11y={{ containerRoleDescriptionMessage: 'carousel', itemRoleDescriptionMessage: 'slide' }}
+              centeredSlides slidesPerView="auto" spaceBetween={-28} grabCursor speed={reducedMotion ? 0 : 1500} className="reels-swiper">
+              {carouselReels.map((video, idx) => {
+                const distance = (idx - activeSlot + carouselReels.length) % carouselReels.length;
+                const rank = distance > carouselReels.length / 2 ? distance - carouselReels.length : distance;
+                return <SwiperSlide key={`${video._id}-${idx}`} style={{ '--reel-rank': rank, '--reel-depth': Math.min(Math.abs(rank), 4), '--reel-caption-shift': rank > 0 ? 0.43 : 0, zIndex: 20 - Math.abs(rank) } as React.CSSProperties}>
+                  {({ isActive }) => <div className="reels-card-stage">
+                    <VideoCard thumbnailUrl={video.thumbnailUrl} videoUrl={video.videoUrl} externalLink={video.externalLink}
+                      title={video.title} category={video.category} location={video.location} views={video.views}
+                      isCentered={isActive} shouldPlay={isActive && inView && pageVisible && !modalOpen && !reducedMotion}
+                      onClick={event => handleCardClick(idx, event.currentTarget)} />
+                  </div>}
+                </SwiperSlide>;
+              })}
+            </Swiper>
+          </div>
+        </ReelsEntranceLayout>
       </section>
-
-      {/* Reels Modal (Detailed full-screen view) */}
-      {modalOpen && (
-        <ReelsModal
-          videos={reels}
-          startIndex={modalStartIndex}
-          onClose={() => setModalOpen(false)}
-        />
-      )}
+      {modalOpen && <ReelsModal videos={viewerVideos} startIndex={modalStartIndex}
+        returnFocusTo={modalTriggerRef.current} onClose={() => setModalOpen(false)} />}
     </>
   );
 };

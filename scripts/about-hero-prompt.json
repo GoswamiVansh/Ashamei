@@ -1,0 +1,6 @@
+{
+  "mode": "built-in imagegen",
+  "reference": "codex-clipboard-a3078e9a-cd75-4fd8-9996-253f8b61cd5a.png",
+  "prompt": "Use case: precise-object-edit. Asset type: website About hero background. Edit the attached reference into a CLEAN BACKGROUND ASSET ONLY. Remove the entire top navigation/header strip (logo, links, buttons, avatar); remove all headline, subtitle, badge and underline text from the hero. Preserve the photographic composition of hands planting a bright green seedling on the RIGHT, golden natural sunlight, softly blurred Indian rural field background. Preserve the subtle pale amber circular ring behind the seedling, partial pale rings along the LEFT edge, and soft translucent sage-green leaf motifs near the bottom. Reconstruct the underlying warm ivory/white background on the left, with a gentle seamless fade into the photo at center-right. No text, logos, UI, letters, watermarks or frames. Keep LEFT 55% very light and quiet for real website heading content. Full-bleed panoramic landscape 3:1 composition, high resolution, natural photographic hands and leaves. No header-sized empty horizontal band; the full image should be the hero background itself.",
+  "assets": "client/public/about/mission-hero-{640,960,1600,2048}.webp"
+}

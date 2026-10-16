@@ -6,7 +6,8 @@ import cookieParser from 'cookie-parser';
 import multer from 'multer';
 import env from './config/env';
 import { uploadDir } from './config/upload';
-import connectDB, { disconnectDB } from './config/db';
+import { createOptimizedUploadHandler } from './middleware/optimizedUploads';
+import connectDB, { disconnectDB, isDbConnected } from './config/db';
 import contactRoutes from './routes/contact';
 import donationRoutes from './routes/donation';
 import volunteerRoutes from './routes/volunteer';
@@ -18,14 +19,17 @@ import adminRoutes from './routes/admin';
 import blogRoutes from './routes/blog';
 import blogBannerRoutes from './routes/blogBanner';
 import authRoutes from './routes/auth';
+import webhookRoutes from './routes/webhooks';
+import applicationRoutes from './routes/application';
+import contentRoutes from './routes/content';
 import errorHandler, { notFoundHandler } from './middleware/errorHandler';
-import { apiLimiter, sanitizeRequest } from './middleware/security';
+import { apiLimiter, sanitizeRequest, csrfProtection } from './middleware/security';
 
 const app = express();
 
 // Render/Railway/Fly terminate TLS upstream. Without this, `secure` cookies are
 // dropped and rate limiting buckets every client under the proxy's IP.
-app.set('trust proxy', 1);
+app.set('trust proxy', env.trustProxy);
 app.disable('x-powered-by');
 
 app.use(
@@ -80,6 +84,7 @@ app.use(sanitizeRequest);
 // `index: false` stops directory listings.
 app.use(
   '/uploads',
+  createOptimizedUploadHandler(uploadDir),
   express.static(uploadDir, {
     dotfiles: 'deny',
     index: false,
@@ -102,11 +107,22 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
+app.get('/api/ready', (_req, res) => {
+  res.status(isDbConnected() ? 200 : 503).json({ status: isDbConnected() ? 'ready' : 'unavailable' });
+});
+
 app.use('/api', apiLimiter);
+app.use('/api', (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+app.use('/api/webhooks', webhookRoutes);
+app.use('/api', csrfProtection);
+app.use('/api', (req, res, next) => {
+  if (!isDbConnected() && !req.path.startsWith('/programs')) return res.status(503).json({ success: false, message: 'Service temporarily unavailable. Please try again shortly.' });
+  return next();
+});
 
 // API Routes
 app.use('/api/contact', contactRoutes);
-app.use('/api/donate', donationRoutes);
+// app.use('/api/donate', donationRoutes);
 app.use('/api/volunteer', volunteerRoutes);
 app.use('/api/partnership', partnershipRoutes);
 app.use('/api/csr', csrRoutes);
@@ -116,13 +132,17 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/blogs', blogRoutes);
 app.use('/api/blog-banner', blogBannerRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/applications', applicationRoutes);
+// Public read-only views of admin-managed content (reels, reviews, resources).
+app.use('/api', contentRoutes);
 
 // Multer rejections (size/type) surface as errors, not 500s.
 app.use((err: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
   if (err instanceof multer.MulterError) {
+    const maxFileSize = (err as multer.MulterError & { maxFileSize?: number }).maxFileSize ?? env.maxUploadBytes;
     const message =
       err.code === 'LIMIT_FILE_SIZE'
-        ? `File is too large. Maximum size is ${Math.round(env.maxUploadBytes / 1024 / 1024)}MB.`
+        ? `File is too large. Maximum size is ${maxFileSize / 1024 / 1024}MB.`
         : err.message;
     return res.status(413).json({ success: false, message });
   }
@@ -167,7 +187,7 @@ const startServer = async () => {
   });
 };
 
-startServer().catch((error) => {
+if (require.main === module) startServer().catch((error) => {
   console.error('❌ Failed to start server:', error);
   process.exit(1);
 });

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation, Link } from 'react-router-dom';
-import ScrollReveal from '../components/ScrollReveal';
+import ResponsiveImage from '../components/ResponsiveImage';
 import { programs } from '../utils/data';
 
 const Programs = () => {
@@ -29,7 +29,7 @@ const Programs = () => {
             On-Ground Interventions
           </span>
           <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight">
-            Our 5 Program <span className="text-orange-400">Pillars</span>
+            Our <span className="text-orange-400">Thematic Areas</span>
           </h1>
           <p className="text-teal-100/90 text-lg sm:text-xl max-w-3xl mx-auto leading-relaxed">
             Every intervention is designed with verified baseline data, community ownership, and strict institutional accountability across India.
@@ -39,7 +39,7 @@ const Programs = () => {
 
       {/* Program Details List */}
       <section className="py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-28">
-        {programs.map((program, index) => (
+        {programs.map((program) => (
           <article
             key={program.id}
             id={program.slug}
@@ -47,12 +47,9 @@ const Programs = () => {
           >
             <div className="lg:w-1/2 w-full space-y-6 z-10">
               <div className="flex items-center gap-5">
-                <div className="w-16 h-16 rounded-2xl bg-[#042F2E] text-orange-400 flex items-center justify-center text-2xl font-black tracking-wider shadow-md flex-shrink-0 group-hover:bg-teal-900 transition-colors">
-                  {program.icon}
-                </div>
                 <div>
-                  <span className="text-xs font-extrabold uppercase tracking-widest text-orange-600 bg-orange-100 px-3 py-1 rounded-full">
-                    Pillar #{index + 1} • {program.category}
+                  <span className="text-xs font-extrabold uppercase tracking-widest text-orange-800 bg-orange-100 px-3 py-1 rounded-full">
+                    {program.category}
                   </span>
                   <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-[#042F2E] mt-1.5">
                     {program.title}
@@ -72,20 +69,15 @@ const Programs = () => {
                   <span>Explore Pillar Details</span>
                   <span>→</span>
                 </Link>
-                <Link
-                  to="/donate"
-                  className="bg-orange-50 hover:bg-orange-100 text-orange-600 font-bold px-6 py-3.5 rounded-xl border border-orange-200 transition-all text-sm flex items-center gap-2 shadow-sm"
-                >
-                  Support Allocation
-                </Link>
               </div>
             </div>
             
             <div className="lg:w-1/2 w-full z-10">
               <div className="rounded-2xl overflow-hidden aspect-[4/3] shadow-lg border border-gray-100">
-                <img
+                <ResponsiveImage
                   src={program.image}
                   alt={`${program.title} intervention photo`}
+                  width={1200} height={900} sizes="(min-width: 1024px) 50vw, 100vw"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                 />
               </div>
@@ -105,16 +97,10 @@ const Programs = () => {
           </p>
           <div className="pt-2 flex flex-wrap justify-center gap-4">
             <Link
-              to="/contact"
-              className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold px-8 py-4 rounded-xl shadow-xl shadow-orange-500/30 transition-all text-sm sm:text-base"
+              to="/get-involved"
+              className="bg-gradient-to-r from-orange-400 to-amber-400 hover:from-orange-500 hover:to-amber-500 text-[#042F2E] font-bold px-8 py-4 rounded-xl shadow-xl shadow-orange-500/30 transition-all text-sm sm:text-base"
             >
-              Contact CSR & Institutional Desk
-            </Link>
-            <Link
-              to="/donate"
-              className="bg-white/10 hover:bg-white/20 text-white font-bold px-8 py-4 rounded-xl border border-white/20 transition-all text-sm sm:text-base"
-            >
-              Make a Direct Contribution
+              Get Involved
             </Link>
           </div>
         </div>

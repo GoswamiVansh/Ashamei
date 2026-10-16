@@ -1,3 +1,5 @@
+import ResponsiveImage from './ResponsiveImage';
+import { programs } from '../utils/data';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../utils/api';
@@ -10,7 +12,7 @@ const Footer = () => {
 
   const handleSubscribe = async (e: FormEvent) => {
     e.preventDefault();
-    if (!email) return;
+    if (!email || loading) return;
     setLoading(true);
     setStatus(null);
 
@@ -39,8 +41,9 @@ const Footer = () => {
           {/* Column 1: Logo & Mission */}
           <div className="space-y-4">
             <Link to="/" className="flex items-center gap-2 group">
-              <img
+              <ResponsiveImage
                 src="/ashamei.png"
+                sizes="240px"
                 alt="Ashamei Foundation"
                 className="h-14 sm:h-16 max-w-[240px] w-auto object-contain"
               />
@@ -52,7 +55,7 @@ const Footer = () => {
 
           {/* Column 2: Quick Links */}
           <div>
-            <h4 className="text-base font-bold tracking-wide text-white mb-4">Quick Links</h4>
+            <h2 className="text-base font-bold tracking-wide text-white mb-4">Quick Links</h2>
             <ul className="space-y-2.5 text-sm text-teal-100/80">
               <li>
                 <Link to="/" className="hover:text-orange-400 transition-colors flex items-center gap-2">
@@ -66,7 +69,7 @@ const Footer = () => {
               </li>
               <li>
                 <Link to="/programs" className="hover:text-orange-400 transition-colors flex items-center gap-2">
-                  <span className="text-orange-400">»</span> Activities
+                  <span className="text-orange-400">»</span> Thematic Areas
                 </Link>
               </li>
               <li>
@@ -82,37 +85,24 @@ const Footer = () => {
             </ul>
           </div>
 
-          {/* Column 3: Activities */}
+          {/* The same thematic areas and destinations as the navigation. */}
           <div>
-            <h4 className="text-base font-bold tracking-wide text-white mb-4">Activities</h4>
+            <h2 className="text-base font-bold tracking-wide text-white mb-4">Thematic Areas</h2>
             <ul className="space-y-2.5 text-sm text-teal-100/80">
-              <li>
-                <Link to="/programs#health-and-wellness" className="hover:text-orange-400 transition-colors flex items-center gap-2">
-                  <span className="text-orange-400">»</span> Health & Wellness
-                </Link>
-              </li>
-              <li>
-                <Link to="/programs#research-and-education" className="hover:text-orange-400 transition-colors flex items-center gap-2">
-                  <span className="text-orange-400">»</span> Research & Education
-                </Link>
-              </li>
-              <li>
-                <Link to="/programs#livelihood-and-empowerment" className="hover:text-orange-400 transition-colors flex items-center gap-2">
-                  <span className="text-orange-400">»</span> Livelihood & Empowerment
-                </Link>
-              </li>
-              <li>
-                <Link to="/programs#csr-and-financial-aid" className="hover:text-orange-400 transition-colors flex items-center gap-2">
-                  <span className="text-orange-400">»</span> CSR & Financial Aid
-                </Link>
-              </li>
+              {programs.map((program) => (
+                <li key={program.id}>
+                  <Link to={`/programs/${program.slug}`} className="hover:text-orange-400 transition-colors flex items-start gap-2">
+                    <span className="text-orange-400">»</span> {program.title}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
           {/* Column 4: Stay Connected & Newsletter */}
           <div className="space-y-5">
             <div>
-              <h4 className="text-base font-bold tracking-wide text-white mb-3">Stay Connected</h4>
+              <h2 className="text-base font-bold tracking-wide text-white mb-3">Stay Connected</h2>
               <div className="flex items-center gap-3">
                 <a
                   href="https://facebook.com"
@@ -163,20 +153,23 @@ const Footer = () => {
 
             {/* Newsletter subscription box matching the reference UI exactly */}
             <div>
-              <p className="text-xs font-semibold text-teal-100/90 mb-2">Subscribe to our newsletter</p>
+              <label htmlFor="newsletter-email" className="block text-xs font-semibold text-teal-100/90 mb-2">Subscribe to our newsletter</label>
               <form onSubmit={handleSubscribe} className="flex items-center">
                 <input
+                  id="newsletter-email"
+                  name="email"
+                  autoComplete="email"
                   type="email"
                   placeholder="Enter your email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="w-full bg-[#032423] text-sm text-white placeholder-teal-400/60 px-3.5 py-2.5 rounded-l-xl border border-teal-700/60 focus:outline-none focus:border-orange-400 transition-colors"
+                  className="min-w-0 w-full min-h-11 bg-[#032423] text-sm text-white placeholder-teal-200/80 px-3.5 py-2.5 rounded-l-xl border border-teal-700/60 focus:border-orange-400 transition-colors"
                 />
                 <button
                   type="submit"
                   disabled={loading}
-                  className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-r-xl font-bold flex items-center justify-center transition-colors shadow-md disabled:opacity-50"
+                  className="bg-orange-400 hover:bg-orange-300 text-[#042F2E] min-h-11 min-w-11 px-4 py-2.5 rounded-r-xl font-bold flex items-center justify-center transition-colors shadow-md disabled:opacity-50"
                   aria-label="Subscribe"
                 >
                   <svg className="w-4 h-4 transform -rotate-45" fill="currentColor" viewBox="0 0 20 20">
@@ -185,7 +178,7 @@ const Footer = () => {
                 </button>
               </form>
               {status && (
-                <p className={`text-xs mt-1.5 ${status.type === 'success' ? 'text-teal-300' : 'text-red-400'}`}>
+                <p role={status.type === 'error' ? 'alert' : 'status'} className={`text-xs mt-1.5 ${status.type === 'success' ? 'text-teal-300' : 'text-red-300'}`}>
                   {status.message}
                 </p>
               )}
@@ -194,8 +187,8 @@ const Footer = () => {
         </div>
 
         {/* Bottom row */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-teal-200/60 gap-4">
-          <p>© 2024 Ashamei Foundation. All rights reserved.</p>
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-teal-100/80 gap-4">
+          <p>© {new Date().getFullYear()} Ashamei Foundation. All rights reserved.</p>
           <div className="flex items-center gap-6">
             <Link to="/about" className="hover:text-orange-400 transition-colors">Privacy Policy</Link>
             <span className="text-teal-700">|</span>

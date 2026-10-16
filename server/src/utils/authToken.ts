@@ -6,6 +6,7 @@ export interface JwtPayload {
   fullname: string;
   email: string;
   role: "user" | "admin";
+  sessionId: string;
 }
 
 const sign = (payload: JwtPayload, secret: string, expiresIn: string): Promise<string> =>
@@ -18,8 +19,11 @@ const sign = (payload: JwtPayload, secret: string, expiresIn: string): Promise<s
 
 const verify = (token: string, secret: string): Promise<JwtPayload> =>
   new Promise((resolve, reject) => {
-    jwt.verify(token, secret, (err, decoded) => {
-      if (err || !decoded) return reject(err);
+    jwt.verify(token, secret, { algorithms: ['HS256'] }, (err, decoded) => {
+      if (err || !decoded || typeof decoded === 'string' ||
+          typeof decoded._id !== 'string' || typeof decoded.sessionId !== 'string') {
+        return reject(err || new Error('Invalid token payload'));
+      }
       resolve(decoded as JwtPayload);
     });
   });
