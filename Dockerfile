@@ -14,6 +14,7 @@ COPY client/ ./
 # Leave unset so the SPA calls the API on its own origin (this same server).
 # Vite inlines it at build time; set it only to point at a separate API host.
 ARG VITE_API_URL
+ARG VITE_SITE_URL
 RUN npm run build
 
 # ─── Server build ────────────────────────────────────────────────────────────

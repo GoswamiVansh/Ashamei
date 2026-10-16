@@ -1,3 +1,4 @@
+import { apiFetch } from '../utils/apiFetch';
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Plus, Search, Send } from "lucide-react";
@@ -5,7 +6,6 @@ import BlogHero from "../components/Blog/BlogHero";
 import CategoryBar from "../components/Blog/CategoryBar";
 import FeaturedStory from "../components/Blog/FeaturedStory";
 import ArticleCard from "../components/Blog/ArticleCard";
-import BlogStats from "../components/Blog/BlogStats";
 import Pagination from "../components/Pagination";
 import NewsletterForm from "../components/NewsletterForm";
 import { useUser } from "../context/userContext";
@@ -35,7 +35,7 @@ const Blogs = () => {
 
   /* ----------------------------- Banner imagery ---------------------------- */
   useEffect(() => {
-    fetch(`${API_BASE}/blog-banner`)
+    apiFetch(`${API_BASE}/blog-banner`)
       .then((res) => res.json())
       .then((data) => {
         if (data?.data) setBanner({ ...DEFAULT_BLOG_BANNER, ...data.data });
@@ -45,7 +45,7 @@ const Blogs = () => {
 
   /* ----------------------------- Featured story ---------------------------- */
   useEffect(() => {
-    fetch(`${API_BASE}/blogs?featured=true&limit=1`)
+    apiFetch(`${API_BASE}/blogs?featured=true&limit=1`)
       .then((r) => r.json())
       .then((data) => setFeatured(data?.data?.[0] || null))
       .catch(() => setFeatured(null));
@@ -59,7 +59,7 @@ const Blogs = () => {
       if (search.trim()) params.append("search", search.trim());
       if (selectedCategories.length > 0) params.append("category", selectedCategories.join(","));
 
-      const res = await fetch(`${API_BASE}/blogs?${params}`);
+      const res = await apiFetch(`${API_BASE}/blogs?${params}`);
       const data = await res.json();
 
       setPosts(data?.data || []);
@@ -126,7 +126,7 @@ const Blogs = () => {
 
             <Link
               to={user ? "/addBlog" : "/login"}
-              className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-orange-500 text-white text-sm font-bold shadow-sm hover:bg-orange-600 transition-colors whitespace-nowrap flex-shrink-0 self-start sm:self-auto"
+              className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-orange-500 text-[#042F2E] text-sm font-bold shadow-sm hover:bg-orange-400 transition-colors whitespace-nowrap flex-shrink-0 self-start sm:self-auto"
             >
               <Plus size={16} className="flex-shrink-0" />
               Write a Story
@@ -160,7 +160,7 @@ const Blogs = () => {
               </p>
               <button
                 onClick={clearFilters}
-                className="inline-flex items-center justify-center h-11 px-6 rounded-xl bg-orange-500 text-white text-sm font-bold shadow-sm hover:bg-orange-600 transition-colors"
+                className="inline-flex items-center justify-center h-11 px-6 rounded-xl bg-orange-500 text-[#042F2E] text-sm font-bold shadow-sm hover:bg-orange-400 transition-colors"
               >
                 Clear all filters
               </button>
@@ -168,7 +168,7 @@ const Blogs = () => {
           )}
         </section>
 
-        <BlogStats articleCount={hasFilters ? undefined : totalItems} />
+
 
         {/* Newsletter */}
         <section className="relative overflow-hidden rounded-2xl bg-[#042F2E] text-white px-6 py-8 sm:px-10 sm:py-10">

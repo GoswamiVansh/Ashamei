@@ -1,388 +1,221 @@
-import { useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { motion, useScroll, useTransform } from 'framer-motion';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { motion, useMotionValue, useReducedMotion, useScroll, useTransform, type MotionValue } from 'framer-motion';
+import { Link } from 'react-router-dom';
+import { ArrowUpRight, BookOpen, Heart, IndianRupee, Leaf, Users, type LucideIcon } from 'lucide-react';
 import type { Program } from '../types';
+import { getCardStackDepth, getCardStackGeometry, getCardStackProgress, getCardStackTailSpace, type CardStackGeometry } from '../utils/cardStack';
+import ResponsiveImage from './ResponsiveImage';
+import { pillarPresentation } from '../utils/pillarPresentation';
+import '../styles/activity-stack.css';
 
-/* ─── shared animation config ─── */
-const EASE = [0.22, 1, 0.36, 1] as const;
-
-/*
- * Row orchestrator — the SINGLE parent that controls when the
- * entire activity becomes visible.  Children use `variants` and
- * inherit the `hidden` / `visible` state from this parent via
- * `staggerChildren`, so nothing can appear before the parent
- * enters the viewport.
- *
- * index === 0  → visible immediately on load (no whileInView gate)
- * index  > 0   → hidden until the row scrolls into view
- */
-const rowVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      /* orchestrate children one after another */
-      staggerChildren: 0.12,
-      delayChildren: 0.05,
-    },
-  },
+const railLabels: Record<string, string> = {
+  'health-sector': 'Healthcare',
+  'research-development-education': 'Research & education',
+  'livelihood-financial-inclusion': 'Livelihoods',
+  'csr-activities': 'CSR partnerships',
+  'financial-assistance': 'Financial assistance',
 };
 
-/* ─── child variants (no individual `whileInView`, they inherit) ─── */
-const circleVariants = {
-  hidden: { opacity: 0, scale: 0.5 },
-  visible: {
-    opacity: 1,
-    scale: 1,
-    transition: { duration: 0.6, ease: EASE },
-  },
+const railIcons: LucideIcon[] = [Heart, BookOpen, Leaf, Users, IndianRupee];
+
+// Banner subjects sit on the right; retain them when the artwork fills a tall card.
+const bannerPositions: Record<string, string> = {
+  'health-sector': '85% center',
+  'research-development-education': '78% center',
+  'livelihood-financial-inclusion': '74% center',
+  'csr-activities': '76% center',
+  'financial-assistance': '74% center',
 };
 
-const connectorVariants = {
-  hidden: { opacity: 0, scaleX: 0 },
-  visible: {
-    opacity: 1,
-    scaleX: 1,
-    transition: { duration: 0.5, ease: EASE },
-  },
+const titleAccents: Record<string, string> = {
+  'health-sector': 'Sector',
+  'research-development-education': 'Education',
+  'livelihood-financial-inclusion': 'Social Empowerment',
+  'csr-activities': 'Responsibility (CSR)',
+  'financial-assistance': 'Micro-Grants',
 };
 
-const imageVariants = {
-  hidden: { opacity: 0, x: -40 },
-  visible: {
-    opacity: 1,
-    x: 0,
-    transition: { duration: 0.7, ease: EASE },
-  },
-};
-
-const contentVariants = {
-  hidden: { opacity: 0, x: 40 },
-  visible: {
-    opacity: 1,
-    x: 0,
-    transition: { duration: 0.7, ease: EASE },
-  },
-};
-
-const mobileImageVariants = {
-  hidden: { opacity: 0, y: 30 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.4, ease: EASE },
-  },
-};
-
-const mobileContentVariants = {
-  hidden: { opacity: 0, y: 30 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.4, ease: EASE },
-  },
-};
-
-/* ─── single activity row ─── */
-interface ActivityRowProps {
-  program: Program;
-  index: number;
-}
-
-const ActivityRow = ({ program, index }: ActivityRowProps) => {
-  const formattedIndex = (index + 1).toString().padStart(2, '0');
-  const isFirst = index === 0;
-  const navigate = useNavigate();
-
-  const handleRowClick = (e: React.MouseEvent) => {
-    if ((e.target as HTMLElement).closest('a, button')) {
-      return;
-    }
-    navigate(`/programs/${program.slug}`);
-  };
-
+function ProgressStep({ index, count, label, progress }: { index: number; count: number; label: string; progress: MotionValue<number> }) {
+  const checkpoint = index / Math.max(1, count - 1);
+  const Icon = railIcons[index] || Leaf;
+  const active = useTransform(progress, value => Math.min(count - 1, Math.max(0, Math.round(value * Math.max(0, count - 1)))) === index);
+  const color = useTransform(active, value => value ? '#b8510b' : '#153e39');
+  const backgroundColor = useTransform(active, value => value ? '#f8eadb' : '#eeefe6');
+  const arrowOpacity = useTransform(active, value => value ? 1 : 0);
+  const numberOpacity = useTransform(active, value => value ? 0 : 1);
+  const fontWeight = useTransform(active, value => value ? 650 : 500);
   return (
-    <motion.div
-      className="relative cursor-pointer"
-      onClick={handleRowClick}
-      variants={rowVariants}
-      initial={isFirst ? 'visible' : 'hidden'}
-      whileInView="visible"
-      viewport={{
-        once: true,
-        amount: 0.1,
-        margin: '0px 0px 0px 0px',
-      }}
-    >
-      {/* ─── DESKTOP / TABLET: 3‑column grid ─── */}
-      <div className="hidden md:grid md:grid-cols-[1fr_80px_1fr] lg:grid-cols-[1fr_100px_1fr] items-stretch gap-0">
-        {/* LEFT — Image */}
-        <motion.div variants={imageVariants} className="pr-6 lg:pr-10 h-full flex flex-col justify-center">
-          <div className="relative rounded-3xl overflow-hidden h-full w-full min-h-[380px] shadow-xl border border-gray-100 bg-gray-100 group flex-grow">
-            <img
-              src={program.image}
-              alt={`${program.title} community work`}
-              className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
-              loading="lazy"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-            
-            {/* Top-left badge */}
-            <div className="absolute top-4 left-4 flex items-center gap-2">
-              <span className="px-3.5 py-1.5 rounded-full bg-white/95 backdrop-blur-md text-[#042F2E] text-xs font-bold uppercase tracking-wider shadow-sm border border-white/40">
-                Pillar #{formattedIndex}
-              </span>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* CENTER — Timeline milestone */}
-        <div className="flex flex-col items-center justify-start pt-4">
-          {/* Numbered circle */}
-          <motion.div
-            variants={circleVariants}
-            className="relative z-10 w-12 h-12 rounded-full bg-orange-500 text-white flex items-center justify-center font-black text-sm shadow-lg shadow-orange-500/30 border-[3px] border-white ring-2 ring-orange-200"
-          >
-            {formattedIndex}
-          </motion.div>
-
-          {/* Horizontal connector pointing right toward card */}
-          <motion.div
-            variants={connectorVariants}
-            className="mt-4 flex items-center self-end"
-            style={{ originX: 0 }}
-          >
-            <div className="w-6 lg:w-8 h-[2px] bg-orange-400" />
-            <div className="w-1.5 h-1.5 rounded-full bg-orange-400 -ml-px" />
-          </motion.div>
-        </div>
-
-        {/* RIGHT — Content card */}
-        <motion.div variants={contentVariants} className="pl-2 lg:pl-4 h-full flex flex-col justify-center">
-          <div className="bg-white rounded-3xl border border-gray-200/80 p-6 sm:p-8 lg:p-9 shadow-lg hover:shadow-2xl hover:border-orange-300/80 transition-all duration-500 group h-full flex flex-col justify-between">
-            <div>
-              {/* Top Category & Impact Pill (Small icon removed as requested) */}
-              <div className="flex items-center justify-between gap-2 mb-3.5 flex-wrap">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-50 border border-orange-200/60 text-orange-700 text-xs font-extrabold uppercase tracking-wider">
-                  <span className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-pulse" />
-                  {program.category}
-                </span>
-                {program.impact && program.impact.length > 0 && (
-                  <span className="text-xs font-bold text-teal-800 bg-teal-50 px-2.5 py-1 rounded-md border border-teal-100">
-                    {program.impact[0].value} {program.impact[0].metric}
-                  </span>
-                )}
-              </div>
-
-              {/* Title */}
-              <h3 className="text-2xl lg:text-3xl font-black text-[#042F2E] tracking-tight mb-3 group-hover:text-orange-600 transition-colors duration-300">
-                {program.title}
-              </h3>
-
-              {/* Short Description */}
-              <p className="text-gray-600 text-sm sm:text-base leading-relaxed mb-5 font-normal">
-                {program.shortDescription}
-              </p>
-
-              {/* Key Field Activities Checklist */}
-              <div className="space-y-2.5 mb-6 pt-3 border-t border-gray-100/80">
-                <span className="text-xs font-bold uppercase tracking-wider text-gray-400 block">
-                  Key Field Interventions:
-                </span>
-                <ul className="space-y-2">
-                  {program.activities.slice(0, 3).map((act, actIndex) => (
-                    <li key={actIndex} className="flex items-start gap-2.5 text-xs sm:text-sm text-gray-700 leading-snug">
-                      <span className="w-4 h-4 rounded-full bg-teal-50 text-[#042F2E] border border-teal-200 flex items-center justify-center font-bold text-[10px] flex-shrink-0 mt-0.5">
-                        ✓
-                      </span>
-                      <span>{act}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-
-            {/* Bottom Button Bar */}
-            <div className="mt-auto pt-5 border-t border-gray-100/80 flex items-center gap-3 sm:gap-4">
-              <Link
-                to="/donate"
-                className="flex-1 inline-flex items-center justify-center gap-2 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold px-4 sm:px-5 py-3 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 text-xs sm:text-sm group/btn text-center"
-              >
-                <span>Donate Now</span>
-                <span className="group-hover/btn:translate-x-0.5 transition-transform">♥</span>
-              </Link>
-
-              <Link
-                to={`/programs/${program.slug}`}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#042F2E] hover:bg-teal-900 text-white font-bold px-4 sm:px-5 py-3 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 text-xs sm:text-sm group/link text-center border border-[#042F2E]"
-              >
-                <span>Learn More</span>
-                <span className="group-hover/link:translate-x-1 transition-transform">→</span>
-              </Link>
-            </div>
-          </div>
-        </motion.div>
-      </div>
-
-      {/* ─── MOBILE: stacked layout ─── */}
-      <div className="md:hidden">
-        {/* Timeline milestone — mobile */}
-        <div className="flex items-center gap-3 mb-4">
-          <motion.div
-            variants={circleVariants}
-            className="w-10 h-10 rounded-full bg-orange-500 text-white flex items-center justify-center font-black text-xs shadow-lg shadow-orange-500/30 border-[3px] border-white ring-2 ring-orange-200 flex-shrink-0"
-          >
-            {formattedIndex}
-          </motion.div>
-          <motion.div
-            variants={connectorVariants}
-            className="flex items-center"
-            style={{ originX: 0 }}
-          >
-            <div className="w-6 h-[2px] bg-orange-400" />
-            <div className="w-1.5 h-1.5 rounded-full bg-orange-400 -ml-px" />
-          </motion.div>
-        </div>
-
-        {/* Image — mobile */}
-        <motion.div variants={mobileImageVariants} className="mb-5">
-          <div className="relative rounded-3xl overflow-hidden aspect-[16/10] shadow-md border border-gray-100 bg-gray-100">
-            <img
-              src={program.image}
-              alt={`${program.title} community work`}
-              className="w-full h-full object-cover object-center"
-              loading="lazy"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-            <div className="absolute top-3 left-3 flex items-center gap-2">
-              <span className="px-3 py-1 rounded-full bg-white/95 backdrop-blur-md text-[#042F2E] text-xs font-bold uppercase tracking-wider shadow-sm border border-white/40">
-                Pillar #{formattedIndex}
-              </span>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Content card — mobile */}
-        <motion.div variants={mobileContentVariants}>
-          <div className="bg-white rounded-3xl border border-gray-200/80 p-6 shadow-sm flex flex-col justify-between">
-            <div>
-              {/* Top Category & Impact Pill (Small icon removed) */}
-              <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-orange-50 border border-orange-200/60 text-orange-700 text-[11px] font-extrabold uppercase tracking-wider">
-                  {program.category}
-                </span>
-                {program.impact && program.impact.length > 0 && (
-                  <span className="text-[11px] font-bold text-teal-800 bg-teal-50 px-2 py-0.5 rounded border border-teal-100">
-                    {program.impact[0].value} {program.impact[0].metric}
-                  </span>
-                )}
-              </div>
-
-              {/* Title */}
-              <h3 className="text-xl font-black text-[#042F2E] tracking-tight mb-2">
-                {program.title}
-              </h3>
-
-              {/* Short Description */}
-              <p className="text-gray-600 text-sm leading-relaxed mb-4">
-                {program.shortDescription}
-              </p>
-
-              {/* Key Activities Checklist */}
-              <div className="space-y-2 mb-5 pt-3 border-t border-gray-100/80">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400 block">
-                  Key Field Interventions:
-                </span>
-                <ul className="space-y-1.5">
-                  {program.activities.slice(0, 3).map((act, actIndex) => (
-                    <li key={actIndex} className="flex items-start gap-2 text-xs text-gray-700 leading-snug">
-                      <span className="w-3.5 h-3.5 rounded-full bg-teal-50 text-[#042F2E] border border-teal-200 flex items-center justify-center font-bold text-[9px] flex-shrink-0 mt-0.5">
-                        ✓
-                      </span>
-                      <span>{act}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="pt-4 border-t border-gray-100/80 flex items-center gap-2.5">
-              <Link
-                to="/donate"
-                className="flex-1 inline-flex items-center justify-center gap-1.5 bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold px-3 py-2.5 rounded-xl shadow-md text-xs text-center"
-              >
-                <span>Donate Now</span>
-                <span>♥</span>
-              </Link>
-
-              <Link
-                to={`/programs/${program.slug}`}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#042F2E] text-white font-bold px-3 py-2.5 rounded-xl shadow-md text-xs text-center border border-[#042F2E]"
-              >
-                <span>Learn More</span>
-                <span>→</span>
-              </Link>
-            </div>
-          </div>
-        </motion.div>
-      </div>
+    <motion.div className="thematic-rail-step" style={{ top: `${checkpoint * 100}%`, color, fontWeight }}>
+      <motion.span className="thematic-rail-number" style={{ opacity: numberOpacity }}>{String(index + 1).padStart(2, '0')}</motion.span>
+      <motion.span className="thematic-rail-icon" style={{ backgroundColor }}><Icon size={24} strokeWidth={1.5} /></motion.span>
+      <span className="thematic-rail-label">{label}</span>
+      <motion.span className="thematic-rail-arrow" style={{ opacity: arrowOpacity }}><ArrowUpRight size={18} /></motion.span>
     </motion.div>
   );
-};
-
-/* ─── main timeline wrapper ─── */
-interface ActivityTimelineProps {
-  programs: Program[];
 }
 
-const ActivityTimeline = ({ programs }: ActivityTimelineProps) => {
-  const containerRef = useRef<HTMLDivElement>(null);
+function ThematicLandscape() {
+  return <div className="thematic-landscape" aria-hidden="true" />;
+}
 
-  /* track scroll progress across the entire timeline container */
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ['start 80%', 'end 60%'],
-  });
-
-  /* map scroll progress to the timeline line height (scaleY 0→1) */
-  const lineScaleY = useTransform(scrollYProgress, [0, 1], [0, 1]);
-
+function ProgressRail({ programs, progress }: { programs: Program[]; progress: MotionValue<number> }) {
+  const top = useTransform(progress, value => `${value * 100}%`);
+  const number = useTransform(progress, value => String(Math.round(value * Math.max(0, programs.length - 1)) + 1).padStart(2, '0'));
   return (
-    <div ref={containerRef} className="relative">
-      {/* ─── Animated vertical timeline line (desktop only) ─── */}
-      <div className="hidden md:block absolute left-1/2 -translate-x-1/2 top-0 bottom-0 pointer-events-none z-0">
-        {/* Background track */}
-        <div className="w-[2px] h-full bg-gray-200/60 rounded-full" />
-        {/* Animated fill */}
-        <motion.div
-          className="absolute top-0 left-0 w-[2px] h-full bg-gradient-to-b from-orange-400 via-orange-500 to-[#042F2E] rounded-full"
-          style={{
-            scaleY: lineScaleY,
-            transformOrigin: 'top',
-          }}
-        />
+    <div className="thematic-rail" aria-hidden="true">
+      <div className="thematic-rail-track">
+        <motion.span className="thematic-rail-fill" style={{ scaleY: progress }} />
       </div>
-
-      {/* ─── Animated vertical line (mobile) ─── */}
-      <div className="md:hidden absolute left-[19px] top-0 bottom-0 pointer-events-none z-0">
-        <div className="w-[2px] h-full bg-gray-200/60 rounded-full" />
-        <motion.div
-          className="absolute top-0 left-0 w-[2px] h-full bg-gradient-to-b from-orange-400 via-orange-500 to-[#042F2E] rounded-full"
-          style={{
-            scaleY: lineScaleY,
-            transformOrigin: 'top',
-          }}
-        />
-      </div>
-
-      {/* ─── Activity rows ─── */}
-      <div className="relative z-10 flex flex-col gap-16 sm:gap-20 md:gap-24 lg:gap-28">
-        {programs.map((program, index) => (
-          <ActivityRow key={program.id} program={program} index={index} />
-        ))}
+      <div className="thematic-rail-steps">
+        {programs.map((program, index) => <ProgressStep key={program.id} index={index} count={programs.length} label={railLabels[program.slug] || program.title} progress={progress} />)}
+        <motion.span className="thematic-rail-marker" style={{ top }}><motion.span>{number}</motion.span></motion.span>
       </div>
     </div>
+  );
+}
+
+function StackPillar({ program, index, count, position, geometry, pinTop, reducedMotion }: {
+  program: Program; index: number; count: number; position: MotionValue<number>;
+  geometry: MotionValue<CardStackGeometry>; pinTop: number; reducedMotion: boolean;
+}) {
+  const depth = useTransform(() => reducedMotion ? 0 : getCardStackDepth(index, position.get(), geometry.get()));
+  const scale = useTransform(depth, value => 1 - Math.min(value, 4) * 0.025);
+  const shade = useTransform(depth, value => Math.min(value, 4) * 0.035);
+  const accent = titleAccents[program.slug];
+  const hasAccent = accent && program.title.endsWith(accent);
+  const presentation = pillarPresentation[program.slug];
+
+  return (
+    <article
+      className="pillar-stack-card"
+      data-pillar-panel=""
+      style={{ '--stack-top': `${pinTop}px`, '--stack-order': index + 1 } as CSSProperties}
+    >
+      <motion.div className="pillar-stack-surface" data-pillar-reveal="" style={{ scale }}>
+        <Link to={'/programs/' + program.slug} aria-label={'Explore ' + program.title} className="pillar-stack-image group">
+          <ResponsiveImage
+            src={presentation ? `/pillar-banners/${presentation.banner}-1600.webp` : program.image}
+            srcSet={presentation ? [640, 960, 1600, 2048].map(width => `/pillar-banners/${presentation.banner}-${width}.webp ${width}w`).join(', ') : undefined}
+            alt={presentation?.bannerAlt || program.title + ' community work'}
+            width={presentation ? 2048 : 800} height={presentation ? 683 : 600}
+            sizes={presentation ? '(min-width: 768px) 1900px, 180vw' : '(min-width: 768px) 43vw, calc(100vw - 60px)'}
+            style={{ objectPosition: presentation ? bannerPositions[program.slug] : 'center' }}
+            loading="lazy" decoding="async" className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out motion-reduce:transform-none"
+          />
+          <span aria-hidden="true" className="pillar-stack-image-shade" />
+          <span aria-hidden="true" className="pillar-stack-number">{String(index + 1).padStart(2, '0')}<span> / {String(count).padStart(2, '0')}</span></span>
+          <span className="pillar-stack-image-caption" aria-hidden="true"><span>Rooted in communities</span><span>Built for lasting change <ArrowUpRight size={18} /></span></span>
+        </Link>
+        <div className="pillar-stack-content">
+          <div>
+            <div className="pillar-stack-meta">
+              <span className="pillar-stack-category">{program.category}</span>
+              {!!program.impact?.length && <span className="pillar-stack-impact">{program.impact[0].value} {program.impact[0].metric}</span>}
+            </div>
+            <h3 className="pillar-stack-title"><Link to={'/programs/' + program.slug}>
+              {hasAccent ? <>{program.title.slice(0, -accent.length)}<span className="pillar-stack-title-accent">{accent}</span></> : program.title}
+            </Link></h3>
+            <p className="pillar-stack-description">{program.shortDescription}</p>
+            <div className="pillar-stack-interventions">
+              <p className="pillar-stack-list-label">Key field interventions</p>
+              <ul>
+                {program.activities.slice(0, 3).map((activity, activityIndex) => (
+                  <li key={activity}><span className="pillar-stack-list-number" aria-hidden="true">{String(activityIndex + 1).padStart(2, '0')}</span><span>{activity}</span></li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <div className="pillar-stack-footer">
+            <Link to={'/programs/' + program.slug} className="pillar-stack-link" aria-label={'Explore ' + program.title}><span>Explore this area</span><span className="pillar-stack-link-arrow" aria-hidden="true"><ArrowUpRight size={20} /></span></Link>
+          </div>
+        </div>
+        <motion.span aria-hidden="true" className="pillar-stack-depth" style={{ opacity: shade }} />
+      </motion.div>
+    </article>
+  );
+}
+
+const ActivityTimeline = ({ programs }: { programs: Program[] }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const introRef = useRef<HTMLDivElement>(null);
+  const mobileRailRef = useRef<HTMLDivElement>(null);
+  const reducedMotion = Boolean(useReducedMotion());
+  const [headerHeight, setHeaderHeight] = useState(88);
+  const [tailSpace, setTailSpace] = useState(12);
+  const [sidebarSpace, setSidebarSpace] = useState(12);
+  const [layout, setLayout] = useState<CardStackGeometry>(() => getCardStackGeometry([], 800, 72, 80, 12));
+  const geometry = useMotionValue(layout);
+  const height = useMotionValue(1);
+  const viewport = useMotionValue(800);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'], trackContentSize: true });
+  // Keep signed coordinates so the rail starts at zero before the first card pins.
+  const position = useTransform(() => scrollYProgress.get() * (height.get() + viewport.get()) - viewport.get());
+  const railProgress = useTransform(() => getCardStackProgress(position.get(), geometry.get()));
+
+  useEffect(() => {
+    const stack = ref.current;
+    if (!stack) return;
+    let frame = 0;
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const cards = [...stack.querySelectorAll<HTMLElement>('[data-pillar-panel]')];
+        const viewportHeight = window.innerHeight;
+        viewport.set(viewportHeight);
+        const gap = parseFloat(getComputedStyle(stack).rowGap) || 80;
+        const headerHeight = document.querySelector('header')?.getBoundingClientRect().height ?? 72;
+        setHeaderHeight(headerHeight);
+        const next = getCardStackGeometry(cards.map(card => card.offsetHeight), viewportHeight, headerHeight, gap, window.innerWidth < 768 ? 8 : 12);
+        const intro = introRef.current;
+        const sidebar = intro && getComputedStyle(intro).position === 'sticky'
+          ? intro : mobileRailRef.current?.querySelector<HTMLElement>('.thematic-rail');
+        const sidebarTop = sidebar ? parseFloat(getComputedStyle(sidebar).top) || 0 : 0;
+        // The card's hold belongs inside the stack; the taller sidebar's extra
+        // boundary belongs outside it, so both release together after the hold.
+        const nextTail = reducedMotion ? 12 : Math.ceil(getCardStackTailSpace(next, 0, 0, Math.min(96, viewportHeight * .1)));
+        const nextSidebarSpace = reducedMotion ? 0 : Math.ceil(getCardStackTailSpace(next, sidebar?.offsetHeight || 0, sidebarTop));
+        setTailSpace(previous => previous === nextTail ? previous : nextTail);
+        setSidebarSpace(previous => previous === nextSidebarSpace ? previous : nextSidebarSpace);
+        height.set(stack.offsetHeight);
+        geometry.set(next);
+        setLayout(previous => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
+      });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(stack);
+    if (introRef.current) observer.observe(introRef.current);
+    const mobileRail = mobileRailRef.current?.querySelector('.thematic-rail');
+    if (mobileRail) observer.observe(mobileRail);
+    stack.querySelectorAll('[data-pillar-panel]').forEach(card => observer.observe(card));
+    window.addEventListener('resize', measure, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [programs, geometry, height, viewport, reducedMotion]);
+
+  return (
+    <section className="thematic-section" id="thematic-areas" aria-labelledby="thematic-heading" style={{ '--thematic-header-height': `${headerHeight}px`, '--sidebar-tail-space': `${sidebarSpace}px` } as CSSProperties}>
+      <div className="thematic-layout">
+        <div ref={introRef} className="thematic-intro">
+          <ThematicLandscape />
+          <p className="thematic-eyebrow"><span />Direct interventions</p>
+          <h2 id="thematic-heading">Our Thematic Areas <span className="thematic-title-accent"><span>&amp;</span> Field Operations</span></h2>
+          <p className="thematic-description">We implement structured, community-centered programs across healthcare, applied research, sustainable livelihoods, institutional CSR, and micro-grants.</p>
+          <div className="thematic-desktop-progress"><ProgressRail programs={programs} progress={railProgress} /></div>
+        </div>
+        <div className="thematic-deck">
+          <div ref={mobileRailRef} className="thematic-mobile-progress"><ProgressRail programs={programs} progress={railProgress} /></div>
+          <div ref={ref} className={`pillar-stack${reducedMotion ? ' pillar-stack-reduced' : ''}`} data-pillar-timeline="" data-stack-mode={layout.pinTop < 0 ? 'tall-cards' : 'fitted'} style={{ '--stack-tail-space': `${tailSpace}px` } as CSSProperties}>
+            {programs.map((program, index) => (
+              <StackPillar key={program.id} program={program} index={index} count={programs.length} position={position} geometry={geometry} pinTop={layout.pinTop + index * layout.peek} reducedMotion={reducedMotion} />
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 };
 

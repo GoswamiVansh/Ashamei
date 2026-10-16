@@ -1,0 +1,19 @@
+/* Keep the existing admin design; only constrain overflow and improve access. */
+.admin-dashboard { min-width: 0; }
+.admin-dashboard .admin-tab-strip { max-width: 100%; min-width: 0; }
+.admin-dashboard .admin-tab-strip > button { flex-shrink: 0; white-space: nowrap; }
+.admin-dashboard [data-admin-editor] { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
+.admin-dashboard [data-admin-editor] fieldset { min-width: 0; }
+.admin-dashboard :is(button, a, input, textarea, select):focus-visible { outline: 2px solid #c65b0c; outline-offset: 3px; }
+.admin-dashboard button:disabled { opacity: .55; cursor: not-allowed; }
+.admin-dashboard table th { white-space: nowrap; }
+@media (min-width: 1280px) {
+  .admin-dashboard .admin-content-toolbar { align-items: flex-start; }
+}
+@media (max-width: 640px) {
+  .admin-dashboard .admin-header-actions { width: 100%; }
+  .admin-dashboard .admin-header-counts { width: 100%; gap: 8px; padding: 12px 8px; }
+  .admin-dashboard .admin-header-counts > div { flex: 1; min-width: 0; padding-inline: 6px; }
+  .admin-dashboard [data-admin-editor] :is(input, textarea, select) { max-width: 100%; font-size: 16px; }
+  .admin-dashboard [role="status"] { max-width: calc(100vw - 32px); }
+}

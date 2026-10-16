@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Search } from "lucide-react";
 import { DEFAULT_BLOG_BANNER, POPULAR_SEARCHES, type BlogBanner } from "./constants";
 import resolveMediaUrl from "../../utils/mediaUrl";
+import ResponsiveImage, { getFallbackImageSource } from '../ResponsiveImage';
 
 interface BlogHeroProps {
   banner: BlogBanner;
@@ -41,10 +42,14 @@ const BlogHero = ({ banner, search, onSubmit }: BlogHeroProps) => {
   return (
     <section className="relative overflow-hidden bg-[#042F2E] text-white pt-28 pb-16 sm:pt-32 sm:pb-20">
       {/* Faded field photograph + dot texture behind the banner */}
-      <div
-        className="absolute inset-0 bg-cover bg-center opacity-[0.12]"
-        style={{ backgroundImage: `url(${background})` }}
-        aria-hidden="true"
+      <ResponsiveImage
+        src={background}
+        alt=""
+        className="absolute inset-0 h-full w-full object-cover object-center opacity-[0.12]"
+        sizes="100vw"
+        loading="eager"
+        fetchPriority="low"
+        onError={event => { event.currentTarget.src = getFallbackImageSource(DEFAULT_BLOG_BANNER.backgroundImage); }}
       />
       <div className="absolute inset-0 bg-gradient-to-r from-[#042F2E] via-[#042F2E]/95 to-[#042F2E]/70" aria-hidden="true" />
       <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#f97316_1px,transparent_1px)] [background-size:24px_24px]" aria-hidden="true" />
@@ -68,14 +73,14 @@ const BlogHero = ({ banner, search, onSubmit }: BlogHeroProps) => {
             <form onSubmit={handleSubmit} className="mt-8 max-w-xl">
               <div className="flex items-center gap-2 bg-white rounded-2xl p-2 shadow-xl shadow-black/20">
                 <div className="relative flex-1 min-w-0">
-                  <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-600" />
                   <input
                     type="text"
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
                     placeholder="Search articles, topics, authors..."
                     aria-label="Search articles"
-                    className="w-full h-11 pl-11 pr-3 bg-transparent text-gray-800 text-sm font-medium placeholder:text-gray-400 placeholder:font-normal focus:outline-none"
+                    className="w-full h-11 pl-11 pr-3 bg-transparent text-gray-800 text-base sm:text-sm font-medium placeholder:text-gray-600 placeholder:font-normal focus-visible:ring-2 focus-visible:ring-[#042F2E]"
                   />
                 </div>
                 <button
@@ -111,30 +116,40 @@ const BlogHero = ({ banner, search, onSubmit }: BlogHeroProps) => {
 
               <div className="grid grid-cols-5 grid-rows-2 gap-3 sm:gap-4">
                 <div className="col-span-3 row-span-2 rounded-2xl overflow-hidden border-4 border-white/90 shadow-2xl bg-teal-900/40">
-                  <img
+                  <ResponsiveImage
                     src={main}
                     alt="Ashamei Foundation field work"
-                    loading="lazy"
+                    loading="eager"
+                    fetchPriority="high"
+                    sizes="(min-width: 1024px) 280px, (min-width: 640px) 260px, 60vw"
+                    width={900}
+                    height={1200}
                     className="w-full h-full object-cover aspect-[3/4]"
-                    onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_BLOG_BANNER.mainImage; }}
+                    onError={event => { event.currentTarget.src = getFallbackImageSource(DEFAULT_BLOG_BANNER.mainImage, 640); }}
                   />
                 </div>
                 <div className="col-span-2 rounded-2xl overflow-hidden border-4 border-white/90 shadow-2xl bg-teal-900/40">
-                  <img
+                  <ResponsiveImage
                     src={sideOne}
                     alt="Community programme"
                     loading="lazy"
+                    sizes="(min-width: 1024px) 180px, (min-width: 640px) 170px, 40vw"
+                    width={700}
+                    height={700}
                     className="w-full h-full object-cover"
-                    onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_BLOG_BANNER.sideImageOne; }}
+                    onError={event => { event.currentTarget.src = getFallbackImageSource(DEFAULT_BLOG_BANNER.sideImageOne, 320); }}
                   />
                 </div>
                 <div className="col-span-2 rounded-2xl overflow-hidden border-4 border-white/90 shadow-2xl bg-teal-900/40">
-                  <img
+                  <ResponsiveImage
                     src={sideTwo}
                     alt="Sustainability initiative"
                     loading="lazy"
+                    sizes="(min-width: 1024px) 180px, (min-width: 640px) 170px, 40vw"
+                    width={700}
+                    height={700}
                     className="w-full h-full object-cover"
-                    onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_BLOG_BANNER.sideImageTwo; }}
+                    onError={event => { event.currentTarget.src = getFallbackImageSource(DEFAULT_BLOG_BANNER.sideImageTwo, 320); }}
                   />
                 </div>
               </div>

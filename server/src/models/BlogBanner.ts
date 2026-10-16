@@ -1,3 +1,4 @@
+import { isSafeMediaUrl } from '../middleware/validation';
 import { Schema, model, models, type Document } from 'mongoose';
 
 export interface IBlogBanner extends Document {
@@ -17,10 +18,10 @@ export interface IBlogBanner extends Document {
 const BlogBannerSchema = new Schema<IBlogBanner>(
   {
     key: { type: String, default: 'blog-banner', unique: true, index: true },
-    backgroundImage: { type: String, default: '' },
-    mainImage: { type: String, default: '' },
-    sideImageOne: { type: String, default: '' },
-    sideImageTwo: { type: String, default: '' },
+    backgroundImage: { type: String, validate: { validator: isSafeMediaUrl, message: 'Use an http(s) URL or uploaded file path.' }, default: '' },
+    mainImage: { type: String, validate: { validator: isSafeMediaUrl, message: 'Use an http(s) URL or uploaded file path.' }, default: '' },
+    sideImageOne: { type: String, validate: { validator: isSafeMediaUrl, message: 'Use an http(s) URL or uploaded file path.' }, default: '' },
+    sideImageTwo: { type: String, validate: { validator: isSafeMediaUrl, message: 'Use an http(s) URL or uploaded file path.' }, default: '' },
   },
   { timestamps: true }
 );

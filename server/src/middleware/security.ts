@@ -1,6 +1,15 @@
 import rateLimit from 'express-rate-limit';
 import type { Request, Response, NextFunction } from 'express';
 
+// A custom header forces browsers to preflight cross-origin writes. Combined
+// with the origin allowlist this also protects multipart and cookie sessions.
+export const csrfProtection = (req: Request, res: Response, next: NextFunction) => {
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.get('X-Requested-With') !== 'XMLHttpRequest') {
+    return res.status(403).json({ success: false, message: 'Request verification failed' });
+  }
+  return next();
+};
+
 /** Generic ceiling for the whole API — blunt protection against scraping and floods. */
 export const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -18,6 +27,24 @@ export const authLimiter = rateLimit({
   legacyHeaders: false,
   skipSuccessfulRequests: true,
   message: { success: false, message: 'Too many authentication attempts. Try again in 15 minutes.' },
+});
+
+// Anonymous page loads try session refresh too; they must not exhaust login's
+// failed-password budget for everyone sharing an address.
+export const refreshLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, limit: 120, standardHeaders: 'draft-7', legacyHeaders: false,
+  message: { success: false, message: 'Too many session requests. Please try again later.' },
+});
+
+// Recovery emails count even when successful so this endpoint cannot be used
+// as an email flooder. Keep recovery separate from the normal login budget.
+export const forgotPasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false,
+  message: { success: false, message: 'Too many password reset requests. Try again in 15 minutes.' },
+});
+export const resetPasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, limit: 15, standardHeaders: 'draft-7', legacyHeaders: false,
+  message: { success: false, message: 'Too many password reset attempts. Try again in 15 minutes.' },
 });
 
 /** Public write endpoints (contact, donate, volunteer, newsletter, comments). */
@@ -41,7 +68,7 @@ const scrub = (value: unknown, depth = 0): unknown => {
 
   const out: Record<string, unknown> = {};
   for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
-    if (key.startsWith('$') || key.includes('.')) continue;
+    if (key.startsWith('$') || key.includes('.') || ['__proto__', 'constructor', 'prototype'].includes(key)) continue;
     out[key] = scrub(val, depth + 1);
   }
   return out;
@@ -70,4 +97,4 @@ export const sanitizeRequest = (req: Request, _res: Response, next: NextFunction
  * so `(a+)+$` style input cannot pin the event loop (ReDoS).
  */
 export const escapeRegex = (input: string): string =>
-  input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').slice(0, 128);
+  String(input).slice(0, 128).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

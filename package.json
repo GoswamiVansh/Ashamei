@@ -4,9 +4,28 @@
   "description": "Ashamei Foundation - Non-Profit Website (MERN + TypeScript)",
   "private": true,
   "scripts": {
+    "install:all": "npm install && cd client && npm install && cd ../server && npm install",
     "dev:client": "cd client && npm run dev",
     "dev:server": "cd server && npm run dev",
-    "postinstall": "cd client && npm install",
-    "build": "cd client && npm install && npm run build"
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "build:client": "cd client && npm run build",
+    "build:server": "cd server && npm run build",
+    "build": "npm run build:server && npm run build:client",
+    "start": "cd server && npm start",
+    "create-admin": "cd server && npm run create-admin",
+    "test": "npm run build:server && node tests/run-tests.cjs",
+    "test:admin": "npm run build:server && node tests/run-tests.cjs --admin",
+    "typecheck": "cd server && npx tsc --noEmit && cd ../client && npx tsc --noEmit",
+    "test:live": "node tests/api.test.mjs",
+    "test:browser-build": "node tests/build-browser.cjs",
+    "test:browser-server": "node tests/browser-fixture.cjs",
+    "assets:cache": "node scripts/cache-source-images.cjs",
+    "assets:optimize": "node scripts/optimize-images.cjs",
+    "audit:performance": "node scripts/audit-performance.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.4",
+    "lighthouse": "^13.5.0",
+    "sharp": "^0.35.5"
   }
 }

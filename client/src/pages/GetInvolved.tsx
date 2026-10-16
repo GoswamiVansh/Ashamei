@@ -1,6 +1,5 @@
 import { useState, useEffect, type FormEvent } from 'react';
 import { useLocation } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import ScrollReveal from '../components/ScrollReveal';
 import ContactForm from '../components/ContactForm';
 import NewsletterForm from '../components/NewsletterForm';
@@ -15,7 +14,7 @@ const GetInvolved = () => {
   // `/contact` renders this same page with the enquiry track pre-selected, so
   // every existing link across the site keeps working after the merge.
   const [activeTab, setActiveTab] = useState<EngagementTab>(
-    location.pathname === '/contact' ? 'contact' : 'volunteer'
+    location.pathname.replace(/\/+$/, '') === '/contact' ? 'contact' : 'volunteer'
   );
 
   // Set initial tab from URL hash if present
@@ -266,7 +265,7 @@ const GetInvolved = () => {
   ];
 
   const contactCards = [
-    { icon: 'HQ', title: 'Headquarters', desc: 'New Delhi, India', detail: 'Serving 50+ districts nationwide' },
+    { icon: 'HQ', title: 'Headquarters', desc: 'New Delhi, India', detail: 'Community partnerships across India' },
     { icon: 'MAIL', title: 'Email Address', desc: 'info@ashamei.org', detail: 'For general inquiries & partnerships' },
     { icon: 'TEL', title: 'Phone Number', desc: '+91 11 XXXX XXXX', detail: 'Mon - Sat, 9:00 AM to 6:00 PM IST' },
     { icon: 'CSR', title: 'CSR Helpdesk', desc: 'csr@ashamei.org', detail: 'Section 135 compliance support' },
@@ -274,16 +273,8 @@ const GetInvolved = () => {
 
   const faqs = [
     {
-      q: 'How can I donate to Ashamei Foundation?',
-      a: 'You can donate securely online via our Donate page using UPI, net banking, credit/debit cards, or bank transfer. We accept one-time and recurring monthly contributions.',
-    },
-    {
-      q: 'Is my donation eligible for tax exemption under Section 80G?',
-      a: 'Yes! Ashamei Foundation is registered under Section 80G and 12A of the Income Tax Act. Every donor receives an official tax exemption receipt along with an annual utilization summary.',
-    },
-    {
       q: 'How does Ashamei Foundation ensure transparency & accountability?',
-      a: 'We maintain stringent project-wise accounting, independent statutory audits, and open impact assessment reporting. Over 85% of total funds directly power our ground programs.',
+      a: 'We maintain stringent project-wise accounting, independent statutory audits, and open impact assessment reporting.',
     },
     {
       q: 'Can corporate entities partner with Ashamei for customized CSR projects?',
@@ -321,27 +312,25 @@ const GetInvolved = () => {
             return (
               <ScrollReveal key={way.id} delay={index + 1}>
                 <div
-                  onClick={() => handleCardClick(way.id)}
-                  className={`rounded-3xl border-2 p-6 lg:p-7 shadow-lg hover:shadow-2xl transition-all flex flex-col h-full cursor-pointer group ${
-                    isSelected
+                  className={`rounded-3xl border-2 p-6 lg:p-7 shadow-lg hover:shadow-2xl transition-all flex flex-col h-full cursor-pointer group ${isSelected
                       ? `${way.borderColor} ${way.activeBg} ring-4 ring-orange-200/50 scale-[1.02]`
                       : 'border-gray-100 bg-white hover:border-orange-300'
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-5">
                     <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${way.color} text-white flex items-center justify-center text-base font-black tracking-wider shadow-md flex-shrink-0 group-hover:scale-110 transition-transform`}>
                       {way.icon}
                     </div>
                     {isSelected && (
-                      <span className="bg-orange-500 text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm flex-shrink-0">
+                      <span className="bg-orange-400 text-[#042F2E] text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow-sm flex-shrink-0">
                         Selected
                       </span>
                     )}
                   </div>
                   {/* 2 x line-height in em, so 1- and 2-line titles reserve the same box */}
-                  <h3 className="text-xl font-black text-[#042F2E] mb-2.5 leading-snug min-h-[2.75em] group-hover:text-orange-600 transition-colors">
+                  <h2 className="text-xl font-black text-[#042F2E] mb-2.5 leading-snug min-h-[2.75em] group-hover:text-orange-700 transition-colors">
                     {way.title}
-                  </h3>
+                  </h2>
                   <p className="text-gray-600 leading-relaxed mb-6 flex-grow text-sm">
                     {way.desc}
                   </p>
@@ -351,11 +340,10 @@ const GetInvolved = () => {
                       e.stopPropagation();
                       handleCardClick(way.id);
                     }}
-                    className={`w-full h-11 flex-shrink-0 inline-flex items-center justify-center font-bold text-xs uppercase tracking-wider rounded-xl transition-all text-center ${
-                      isSelected
-                        ? 'bg-orange-500 text-white shadow-md hover:bg-orange-600'
-                        : 'bg-orange-50 hover:bg-orange-100 text-orange-600 border border-orange-200 group-hover:border-orange-400'
-                    }`}
+                    className={`w-full h-11 flex-shrink-0 inline-flex items-center justify-center font-bold text-xs uppercase tracking-wider rounded-xl transition-all text-center ${isSelected
+                        ? 'bg-orange-400 text-[#042F2E] shadow-md hover:bg-orange-300'
+                        : 'bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 group-hover:border-orange-400'
+                      }`}
                   >
                     {way.cta}
                   </button>
@@ -377,18 +365,17 @@ const GetInvolved = () => {
                 <button
                   key={way.id}
                   type="button"
+                  aria-pressed={isActive}
                   onClick={() => setActiveTab(way.id)}
-                  className={`group flex items-center gap-3 px-7 py-4 rounded-2xl font-black text-sm sm:text-base transition-all duration-300 transform ${
-                    isActive
+                  className={`group flex items-center gap-3 px-7 py-4 rounded-2xl font-black text-sm sm:text-base transition-all duration-300 transform ${isActive
                       ? 'bg-gradient-to-r from-[#042F2E] to-teal-900 text-white shadow-[0_12px_30px_rgba(4,47,46,0.3)] ring-2 ring-orange-400 scale-105'
                       : 'bg-white text-slate-700 hover:bg-slate-50 border border-slate-200/80 hover:border-orange-300 shadow-sm hover:shadow-md hover:-translate-y-0.5'
-                  }`}
+                    }`}
                 >
-                  <span className={`w-7 h-7 rounded-xl font-black text-xs flex items-center justify-center flex-shrink-0 transition-all ${
-                    isActive
-                      ? 'bg-orange-500 text-white shadow-sm'
-                      : 'bg-orange-50 text-orange-600 group-hover:bg-orange-100'
-                  }`}>
+                  <span className={`w-7 h-7 rounded-xl font-black text-xs flex items-center justify-center flex-shrink-0 transition-all ${isActive
+                      ? 'bg-orange-400 text-[#042F2E] shadow-sm'
+                      : 'bg-orange-50 text-orange-700 group-hover:bg-orange-100'
+                    }`}>
                     {way.icon}
                   </span>
                   <span className="tracking-tight">{way.title}</span>
@@ -399,12 +386,8 @@ const GetInvolved = () => {
 
           {/* ─── TAB 1: VOLUNTEER YOUR TIME ─── */}
           {activeTab === 'volunteer' && (
-            <motion.div
+            <div
               key="volunteer-panel"
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.5 }}
               className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start"
             >
               {/* Left Column: Rich Content */}
@@ -413,18 +396,18 @@ const GetInvolved = () => {
                   <span className="px-3.5 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-extrabold uppercase tracking-wider">
                     Grassroots Engagement
                   </span>
-                  <h3 className="text-2xl sm:text-3xl font-black text-[#042F2E] tracking-tight">
+                  <h2 className="text-2xl sm:text-3xl font-black text-[#042F2E] tracking-tight">
                     Why Volunteer With Ashamei?
-                  </h3>
+                  </h2>
                   <p className="text-gray-600 text-sm sm:text-base leading-relaxed">
                     By volunteering with us, you work directly at our field check-up clinics, rural learning centers, and self-help group workshops without any middle agencies. Your hours directly empower underserved communities.
                   </p>
                 </div>
 
                 <div className="space-y-5 pt-4 border-t border-gray-100">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-gray-600">
                     Key Volunteering Highlights:
-                  </h4>
+                  </h3>
                   <div className="space-y-4">
                     {[
                       { icon: '01', title: 'Healthcare Camps & Diagnostic Vans', desc: 'Assist medical officers with patient registration, vital checks, and medicine distribution in rural screening camps.' },
@@ -433,9 +416,9 @@ const GetInvolved = () => {
                       { icon: '04', title: 'Formal Certification & Recommendation', desc: 'Receive audited volunteer certificates and recommendation letters upon completion of your committed service hours.' },
                     ].map((item, idx) => (
                       <div key={idx} className="flex items-start gap-4 p-4 rounded-2xl bg-gray-50 border border-gray-100/80">
-                        <span className="w-8 h-8 rounded-xl bg-orange-50 border border-orange-200 text-orange-600 font-black text-xs flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm">{item.icon}</span>
+                        <span className="w-8 h-8 rounded-xl bg-orange-50 border border-orange-200 text-orange-700 font-black text-xs flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm">{item.icon}</span>
                         <div>
-                          <h5 className="font-bold text-[#042F2E] text-sm sm:text-base">{item.title}</h5>
+                          <h4 className="font-bold text-[#042F2E] text-sm sm:text-base">{item.title}</h4>
                           <p className="text-xs sm:text-sm text-gray-600 mt-1 leading-relaxed">{item.desc}</p>
                         </div>
                       </div>
@@ -443,9 +426,7 @@ const GetInvolved = () => {
                   </div>
                 </div>
 
-                <div className="p-5 rounded-2xl bg-orange-50/80 border border-orange-200/60 text-xs sm:text-sm text-orange-950 font-medium">
-                  <strong>Flexible Commitment:</strong> Whether you can contribute 4 hours a weekend or join a full-time 3-month summer fellowship, our coordinators align your tasks with your personal schedule.
-                </div>
+
               </div>
 
               {/* Right Column: Volunteer Form */}
@@ -459,13 +440,13 @@ const GetInvolved = () => {
                       <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse" />
                       Grassroots Engagement
                     </span>
-                    <h3 className="text-2xl sm:text-4xl font-black text-[#042F2E] tracking-tight">Volunteer Application Form</h3>
+                    <h2 className="text-2xl sm:text-4xl font-black text-[#042F2E] tracking-tight">Volunteer Application Form</h2>
                     <p className="text-sm sm:text-base text-gray-600 leading-relaxed">Join hands directly with our field teams across India. Your skills directly shape local self-reliance.</p>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 relative z-10">
                     <div className="space-y-2">
-                      <label htmlFor="vol-fn" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">First Name <span className="text-orange-500">*</span></label>
+                      <label htmlFor="vol-fn" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">First Name <span className="text-orange-700">*</span></label>
                       <input
                         type="text"
                         id="vol-fn"
@@ -473,11 +454,11 @@ const GetInvolved = () => {
                         value={volunteerData.firstName}
                         onChange={(e) => setVolunteerData({ ...volunteerData, firstName: e.target.value })}
                         required
-                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-orange-500 rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:outline-none focus:ring-4 focus:ring-orange-500/15 transition-all shadow-sm"
+                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-orange-500 rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:ring-4 focus:ring-orange-500/15 transition-all shadow-sm"
                       />
                     </div>
                     <div className="space-y-2">
-                      <label htmlFor="vol-ln" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Last Name <span className="text-orange-500">*</span></label>
+                      <label htmlFor="vol-ln" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Last Name <span className="text-orange-700">*</span></label>
                       <input
                         type="text"
                         id="vol-ln"
@@ -485,14 +466,14 @@ const GetInvolved = () => {
                         value={volunteerData.lastName}
                         onChange={(e) => setVolunteerData({ ...volunteerData, lastName: e.target.value })}
                         required
-                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-orange-500 rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:outline-none focus:ring-4 focus:ring-orange-500/15 transition-all shadow-sm"
+                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-orange-500 rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:ring-4 focus:ring-orange-500/15 transition-all shadow-sm"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 relative z-10">
                     <div className="space-y-2">
-                      <label htmlFor="vol-email" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Email Address <span className="text-orange-500">*</span></label>
+                      <label htmlFor="vol-email" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Email Address <span className="text-orange-700">*</span></label>
                       <input
                         type="email"
                         id="vol-email"
@@ -500,11 +481,11 @@ const GetInvolved = () => {
                         value={volunteerData.email}
                         onChange={(e) => setVolunteerData({ ...volunteerData, email: e.target.value })}
                         required
-                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-orange-500 rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:outline-none focus:ring-4 focus:ring-orange-500/15 transition-all shadow-sm"
+                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-orange-500 rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:ring-4 focus:ring-orange-500/15 transition-all shadow-sm"
                       />
                     </div>
                     <div className="space-y-2">
-                      <label htmlFor="vol-phone" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Phone / WhatsApp <span className="text-orange-500">*</span></label>
+                      <label htmlFor="vol-phone" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Phone / WhatsApp <span className="text-orange-700">*</span></label>
                       <input
                         type="tel"
                         id="vol-phone"
@@ -512,14 +493,14 @@ const GetInvolved = () => {
                         value={volunteerData.phone}
                         onChange={(e) => setVolunteerData({ ...volunteerData, phone: e.target.value })}
                         required
-                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-orange-500 rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:outline-none focus:ring-4 focus:ring-orange-500/15 transition-all shadow-sm"
+                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-orange-500 rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:ring-4 focus:ring-orange-500/15 transition-all shadow-sm"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 relative z-10">
                     <div className="space-y-2">
-                      <label htmlFor="vol-city" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Current City <span className="text-orange-500">*</span></label>
+                      <label htmlFor="vol-city" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Current City <span className="text-orange-700">*</span></label>
                       <input
                         type="text"
                         id="vol-city"
@@ -527,17 +508,17 @@ const GetInvolved = () => {
                         value={volunteerData.city}
                         onChange={(e) => setVolunteerData({ ...volunteerData, city: e.target.value })}
                         required
-                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-orange-500 rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:outline-none focus:ring-4 focus:ring-orange-500/15 transition-all shadow-sm"
+                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-orange-500 rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:ring-4 focus:ring-orange-500/15 transition-all shadow-sm"
                       />
                     </div>
                     <div className="space-y-2">
-                      <label htmlFor="vol-avail" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Availability <span className="text-orange-500">*</span></label>
+                      <label htmlFor="vol-avail" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Availability <span className="text-orange-700">*</span></label>
                       <select
                         id="vol-avail"
                         value={volunteerData.availability}
                         onChange={(e) => setVolunteerData({ ...volunteerData, availability: e.target.value })}
                         required
-                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-orange-500 rounded-2xl px-4.5 py-3.5 text-sm font-semibold text-[#042F2E] focus:bg-white focus:outline-none focus:ring-4 focus:ring-orange-500/15 transition-all shadow-sm"
+                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-orange-500 rounded-2xl px-4.5 py-3.5 text-sm font-semibold text-[#042F2E] focus:bg-white focus:ring-4 focus:ring-orange-500/15 transition-all shadow-sm"
                       >
                         <option value="">Select availability</option>
                         <option value="Weekdays">Weekdays (Morning/Afternoon)</option>
@@ -548,30 +529,20 @@ const GetInvolved = () => {
                     </div>
                   </div>
 
-                  <div className="space-y-3 relative z-10">
-                    <label className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Select Areas of Interest <span className="text-orange-500">*</span></label>
+                  <div role="group" aria-labelledby="volunteer-interests" className="space-y-3 relative z-10">
+<p id="volunteer-interests" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Select Areas of Interest <span className="text-orange-700">*</span></p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {volunteerInterestOptions.map((interest) => {
                         const isChecked = volunteerData.interests.includes(interest);
                         return (
                           <label
                             key={interest}
-                            onClick={() => handleVolunteerInterestToggle(interest)}
-                            className={`flex items-center gap-3.5 p-4 rounded-2xl border cursor-pointer transition-all duration-200 text-sm ${
-                              isChecked
+                            className={`flex items-center gap-3.5 p-4 rounded-2xl border cursor-pointer transition-all duration-200 text-sm ${isChecked
                                 ? 'bg-gradient-to-r from-orange-500/10 via-amber-500/10 to-orange-500/5 border-2 border-orange-500 text-orange-950 shadow-md font-bold -translate-y-0.5'
                                 : 'bg-slate-50/70 hover:bg-white border-slate-200 text-slate-700 hover:border-slate-300 font-medium'
-                            }`}
+                              }`}
                           >
-                            <div className={`w-5 h-5 rounded-lg flex items-center justify-center transition-all ${
-                              isChecked ? 'bg-orange-500 text-white shadow-sm scale-110' : 'bg-white border border-slate-300'
-                            }`}>
-                              {isChecked && (
-                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                                </svg>
-                              )}
-                            </div>
+                            <input type="checkbox" name="interests" value={interest} checked={isChecked} onChange={() => handleVolunteerInterestToggle(interest)} required={!volunteerData.interests.length && interest === volunteerInterestOptions[0]} className="h-5 w-5 shrink-0 accent-[#042F2E]" />
                             <span className="leading-snug">{interest}</span>
                           </label>
                         );
@@ -580,14 +551,14 @@ const GetInvolved = () => {
                   </div>
 
                   <div className="space-y-2 relative z-10">
-                    <label htmlFor="vol-exp" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E]">Relevant Skills & Experience <span className="text-slate-400 font-normal">(Optional)</span></label>
+                    <label htmlFor="vol-exp" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E]">Relevant Skills & Experience <span className="text-slate-600 font-normal">(Optional)</span></label>
                     <textarea
                       id="vol-exp"
                       rows={3}
                       placeholder="Tell us briefly about your background, expertise, or any prior volunteering experience..."
                       value={volunteerData.experience}
                       onChange={(e) => setVolunteerData({ ...volunteerData, experience: e.target.value })}
-                      className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-orange-500 rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:outline-none focus:ring-4 focus:ring-orange-500/15 transition-all shadow-sm resize-none"
+                      className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-orange-500 rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:ring-4 focus:ring-orange-500/15 transition-all shadow-sm resize-none"
                     />
                   </div>
 
@@ -617,31 +588,25 @@ const GetInvolved = () => {
                   </button>
 
                   {status && status.tab === 'volunteer' && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className={`p-4.5 rounded-2xl text-sm font-semibold flex items-center gap-3 relative z-10 ${
-                        status.type === 'success'
+                    <div
+                      role={status.type === 'error' ? 'alert' : 'status'}
+                      className={`p-4.5 rounded-2xl text-sm font-semibold flex items-center gap-3 relative z-10 ${status.type === 'success'
                           ? 'bg-emerald-50 text-emerald-950 border border-emerald-200 shadow-sm'
                           : 'bg-rose-50 text-rose-950 border border-rose-200 shadow-sm'
-                      }`}
+                        }`}
                     >
                       <span>{status.message}</span>
-                    </motion.div>
+                    </div>
                   )}
                 </form>
               </div>
-            </motion.div>
+            </div>
           )}
 
           {/* ─── TAB 2: INSTITUTIONAL PARTNERSHIP ─── */}
           {activeTab === 'partnership' && (
-            <motion.div
+            <div
               key="partnership-panel"
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.5 }}
               className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start"
             >
               {/* Left Column: Rich Content from Statutory Charter */}
@@ -650,18 +615,18 @@ const GetInvolved = () => {
                   <span className="px-3.5 py-1 rounded-full bg-teal-100 text-teal-800 text-xs font-extrabold uppercase tracking-wider">
                     Institutional Synergy
                   </span>
-                  <h3 className="text-2xl sm:text-3xl font-black text-[#042F2E] tracking-tight">
+                  <h2 className="text-2xl sm:text-3xl font-black text-[#042F2E] tracking-tight">
                     Collaborate for Collective Impact
-                  </h3>
+                  </h2>
                   <p className="text-gray-600 text-sm sm:text-base leading-relaxed">
                     Consistent with our foundational charter and statutory objects, Ashamei Foundation partners with verified NGOs, academic research bodies, community trusts, and civic agencies to expand grassroots reach and program execution.
                   </p>
                 </div>
 
                 <div className="space-y-5 pt-4 border-t border-gray-100">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-gray-600">
                     Our Statutory Partnership Pillars:
-                  </h4>
+                  </h3>
                   <div className="space-y-4">
                     {[
                       { icon: '01', title: 'Program Execution Funding & Advances', desc: 'To provide advances or funding support for program execution to implementing partners, NGOs, trusts, and institutions, subject to appropriate agreements and utilization tracking.' },
@@ -672,7 +637,7 @@ const GetInvolved = () => {
                       <div key={idx} className="flex items-start gap-4 p-4 rounded-2xl bg-gray-50 border border-gray-100/80">
                         <span className="w-8 h-8 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 font-black text-xs flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm">{item.icon}</span>
                         <div>
-                          <h5 className="font-bold text-[#042F2E] text-sm sm:text-base">{item.title}</h5>
+                          <h4 className="font-bold text-[#042F2E] text-sm sm:text-base">{item.title}</h4>
                           <p className="text-xs sm:text-sm text-gray-600 mt-1 leading-relaxed">{item.desc}</p>
                         </div>
                       </div>
@@ -696,7 +661,7 @@ const GetInvolved = () => {
                       <span className="w-2 h-2 rounded-full bg-teal-600 animate-pulse" />
                       Institutional Mandate • Inquiry
                     </span>
-                    <h3 className="text-2xl sm:text-4xl font-black text-[#042F2E] tracking-tight">Institutional Partnership Form</h3>
+                    <h2 className="text-2xl sm:text-4xl font-black text-[#042F2E] tracking-tight">Institutional Partnership Form</h2>
                     <p className="text-sm sm:text-base text-gray-600 leading-relaxed">Submit your organization details to explore joint project execution, capacity building, or field research.</p>
                   </div>
 
@@ -710,7 +675,7 @@ const GetInvolved = () => {
                         value={partnershipData.orgName}
                         onChange={(e) => setPartnershipData({ ...partnershipData, orgName: e.target.value })}
                         required
-                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-teal-600 rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:outline-none focus:ring-4 focus:ring-teal-600/15 transition-all shadow-sm"
+                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-teal-600 rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:ring-4 focus:ring-teal-600/15 transition-all shadow-sm"
                       />
                     </div>
                     <div className="space-y-2">
@@ -720,7 +685,7 @@ const GetInvolved = () => {
                         value={partnershipData.orgType}
                         onChange={(e) => setPartnershipData({ ...partnershipData, orgType: e.target.value })}
                         required
-                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-teal-600 rounded-2xl px-4.5 py-3.5 text-sm font-semibold text-[#042F2E] focus:bg-white focus:outline-none focus:ring-4 focus:ring-teal-600/15 transition-all shadow-sm"
+                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-teal-600 rounded-2xl px-4.5 py-3.5 text-sm font-semibold text-[#042F2E] focus:bg-white focus:ring-4 focus:ring-teal-600/15 transition-all shadow-sm"
                       >
                         <option value="">Select organization type</option>
                         <option value="NGO / Society / Trust">Registered NGO / Society / Trust</option>
@@ -742,7 +707,7 @@ const GetInvolved = () => {
                         value={partnershipData.contactName}
                         onChange={(e) => setPartnershipData({ ...partnershipData, contactName: e.target.value })}
                         required
-                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-teal-600 rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:outline-none focus:ring-4 focus:ring-teal-600/15 transition-all shadow-sm"
+                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-teal-600 rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:ring-4 focus:ring-teal-600/15 transition-all shadow-sm"
                       />
                     </div>
                     <div className="space-y-2">
@@ -754,7 +719,7 @@ const GetInvolved = () => {
                         value={partnershipData.email}
                         onChange={(e) => setPartnershipData({ ...partnershipData, email: e.target.value })}
                         required
-                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-teal-600 rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:outline-none focus:ring-4 focus:ring-teal-600/15 transition-all shadow-sm"
+                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-teal-600 rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:ring-4 focus:ring-teal-600/15 transition-all shadow-sm"
                       />
                     </div>
                     <div className="space-y-2">
@@ -766,47 +731,37 @@ const GetInvolved = () => {
                         value={partnershipData.phone}
                         onChange={(e) => setPartnershipData({ ...partnershipData, phone: e.target.value })}
                         required
-                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-teal-600 rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:outline-none focus:ring-4 focus:ring-teal-600/15 transition-all shadow-sm"
+                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-teal-600 rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:ring-4 focus:ring-teal-600/15 transition-all shadow-sm"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-2 relative z-10">
-                    <label htmlFor="part-web" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E]">Website or NITI Aayog Profile URL <span className="text-slate-400 font-normal">(Optional)</span></label>
+                    <label htmlFor="part-web" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E]">Website or NITI Aayog Profile URL <span className="text-slate-600 font-normal">(Optional)</span></label>
                     <input
                       type="text"
                       id="part-web"
                       placeholder="https://your-organization.org"
                       value={partnershipData.website}
                       onChange={(e) => setPartnershipData({ ...partnershipData, website: e.target.value })}
-                      className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-teal-600 rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:outline-none focus:ring-4 focus:ring-teal-600/15 transition-all shadow-sm"
+                      className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-teal-600 rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:ring-4 focus:ring-teal-600/15 transition-all shadow-sm"
                     />
                   </div>
 
-                  <div className="space-y-3 relative z-10">
-                    <label className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Select Partnership Focus Areas <span className="text-teal-600">*</span></label>
+                  <div role="group" aria-labelledby="partnership-focus" className="space-y-3 relative z-10">
+<p id="partnership-focus" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Select Partnership Focus Areas <span className="text-teal-600">*</span></p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {partnershipFocusOptions.map((area) => {
                         const isChecked = partnershipData.focusAreas.includes(area);
                         return (
                           <label
                             key={area}
-                            onClick={() => handlePartnershipFocusToggle(area)}
-                            className={`flex items-center gap-3.5 p-4 rounded-2xl border cursor-pointer transition-all duration-200 text-sm ${
-                              isChecked
+                            className={`flex items-center gap-3.5 p-4 rounded-2xl border cursor-pointer transition-all duration-200 text-sm ${isChecked
                                 ? 'bg-gradient-to-r from-teal-500/10 via-emerald-500/10 to-teal-500/5 border-2 border-teal-600 text-teal-950 shadow-md font-bold -translate-y-0.5'
                                 : 'bg-slate-50/70 hover:bg-white border-slate-200 text-slate-700 hover:border-slate-300 font-medium'
-                            }`}
+                              }`}
                           >
-                            <div className={`w-5 h-5 rounded-lg flex items-center justify-center transition-all ${
-                              isChecked ? 'bg-teal-600 text-white shadow-sm scale-110' : 'bg-white border border-slate-300'
-                            }`}>
-                              {isChecked && (
-                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                                </svg>
-                              )}
-                            </div>
+                            <input type="checkbox" name="focusAreas" value={area} checked={isChecked} onChange={() => handlePartnershipFocusToggle(area)} required={!partnershipData.focusAreas.length && area === partnershipFocusOptions[0]} className="h-5 w-5 shrink-0 accent-[#042F2E]" />
                             <span className="leading-snug">{area}</span>
                           </label>
                         );
@@ -823,7 +778,7 @@ const GetInvolved = () => {
                       value={partnershipData.scope}
                       onChange={(e) => setPartnershipData({ ...partnershipData, scope: e.target.value })}
                       required
-                      className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-teal-600 rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:outline-none focus:ring-4 focus:ring-teal-600/15 transition-all shadow-sm resize-none"
+                      className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-teal-600 rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:ring-4 focus:ring-teal-600/15 transition-all shadow-sm resize-none"
                     />
                   </div>
 
@@ -853,31 +808,25 @@ const GetInvolved = () => {
                   </button>
 
                   {status && status.tab === 'partnership' && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className={`p-4.5 rounded-2xl text-sm font-semibold flex items-center gap-3 relative z-10 ${
-                        status.type === 'success'
+                    <div
+                      role={status.type === 'error' ? 'alert' : 'status'}
+                      className={`p-4.5 rounded-2xl text-sm font-semibold flex items-center gap-3 relative z-10 ${status.type === 'success'
                           ? 'bg-emerald-50 text-emerald-950 border border-emerald-200 shadow-sm'
                           : 'bg-rose-50 text-rose-950 border border-rose-200 shadow-sm'
-                      }`}
+                        }`}
                     >
                       <span>{status.message}</span>
-                    </motion.div>
+                    </div>
                   )}
                 </form>
               </div>
-            </motion.div>
+            </div>
           )}
 
           {/* ─── TAB 3: CSR COLLABORATION ─── */}
           {activeTab === 'csr' && (
-            <motion.div
+            <div
               key="csr-panel"
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.5 }}
               className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start"
             >
               {/* Left Column: Statutory CSR Framework Content */}
@@ -886,18 +835,18 @@ const GetInvolved = () => {
                   <span className="px-3.5 py-1 rounded-full bg-[#042F2E] text-teal-300 text-xs font-extrabold uppercase tracking-wider">
                     Schedule VII Compliance
                   </span>
-                  <h3 className="text-2xl sm:text-3xl font-black text-[#042F2E] tracking-tight">
+                  <h2 className="text-2xl sm:text-3xl font-black text-[#042F2E] tracking-tight">
                     Section 135 CSR Projects
-                  </h3>
+                  </h2>
                   <p className="text-gray-600 text-sm sm:text-base leading-relaxed">
                     Ashamei Foundation executes verified Corporate Social Responsibility (CSR) projects in strict accordance with Section 135 of the Companies Act, 2013, the Companies (CSR Policy) Rules, 2014, and Schedule VII guidelines.
                   </p>
                 </div>
 
                 <div className="space-y-5 pt-4 border-t border-gray-100">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-gray-600">
                     Why Corporate Leaders Trust Ashamei:
-                  </h4>
+                  </h3>
                   <div className="space-y-4">
                     {[
                       { icon: '01', title: 'Schedule VII & Section 135 Compliant', desc: 'All projects align strictly with statutory Schedule VII categories, including healthcare, education, livelihoods, and sanitation.' },
@@ -908,7 +857,7 @@ const GetInvolved = () => {
                       <div key={idx} className="flex items-start gap-4 p-4 rounded-2xl bg-gray-50 border border-gray-100/80">
                         <span className="w-8 h-8 rounded-xl bg-[#042F2E] text-orange-400 font-black text-xs flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm">{item.icon}</span>
                         <div>
-                          <h5 className="font-bold text-[#042F2E] text-sm sm:text-base">{item.title}</h5>
+                          <h4 className="font-bold text-[#042F2E] text-sm sm:text-base">{item.title}</h4>
                           <p className="text-xs sm:text-sm text-gray-600 mt-1 leading-relaxed">{item.desc}</p>
                         </div>
                       </div>
@@ -935,13 +884,13 @@ const GetInvolved = () => {
                       <span className="w-2 h-2 rounded-full bg-orange-400 animate-pulse" />
                       Corporate Mandate • Section 135
                     </span>
-                    <h3 className="text-2xl sm:text-4xl font-black text-[#042F2E] tracking-tight">CSR Project Mandate Inquiry</h3>
+                    <h2 className="text-2xl sm:text-4xl font-black text-[#042F2E] tracking-tight">CSR Project Mandate Inquiry</h2>
                     <p className="text-sm sm:text-base text-gray-600 leading-relaxed">Provide your corporate CSR details to receive audited project proposals, baseline metrics, and utilization schedules.</p>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 relative z-10">
                     <div className="space-y-2">
-                      <label htmlFor="csr-comp" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Company / Corporate Name <span className="text-orange-500">*</span></label>
+                      <label htmlFor="csr-comp" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Company / Corporate Name <span className="text-orange-700">*</span></label>
                       <input
                         type="text"
                         id="csr-comp"
@@ -949,25 +898,25 @@ const GetInvolved = () => {
                         value={csrData.companyName}
                         onChange={(e) => setCsrData({ ...csrData, companyName: e.target.value })}
                         required
-                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-[#042F2E] rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#042F2E]/15 transition-all shadow-sm"
+                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-[#042F2E] rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:ring-4 focus:ring-[#042F2E]/15 transition-all shadow-sm"
                       />
                     </div>
                     <div className="space-y-2">
-                      <label htmlFor="csr-cin" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E]">Corporate CIN / CSR Reg No. <span className="text-slate-400 font-normal">(Optional)</span></label>
+                      <label htmlFor="csr-cin" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E]">Corporate CIN / CSR Reg No. <span className="text-slate-600 font-normal">(Optional)</span></label>
                       <input
                         type="text"
                         id="csr-cin"
                         placeholder="LXXXXXXXXXXXXXXX / CSR000XXXX"
                         value={csrData.cin}
                         onChange={(e) => setCsrData({ ...csrData, cin: e.target.value })}
-                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-[#042F2E] rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#042F2E]/15 transition-all shadow-sm"
+                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-[#042F2E] rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:ring-4 focus:ring-[#042F2E]/15 transition-all shadow-sm"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 relative z-10">
                     <div className="space-y-2">
-                      <label htmlFor="csr-cp" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Authorized Contact Person <span className="text-orange-500">*</span></label>
+                      <label htmlFor="csr-cp" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Authorized Contact Person <span className="text-orange-700">*</span></label>
                       <input
                         type="text"
                         id="csr-cp"
@@ -975,25 +924,25 @@ const GetInvolved = () => {
                         value={csrData.contactPerson}
                         onChange={(e) => setCsrData({ ...csrData, contactPerson: e.target.value })}
                         required
-                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-[#042F2E] rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#042F2E]/15 transition-all shadow-sm"
+                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-[#042F2E] rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:ring-4 focus:ring-[#042F2E]/15 transition-all shadow-sm"
                       />
                     </div>
                     <div className="space-y-2">
-                      <label htmlFor="csr-desig" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E]">Designation / Role <span className="text-slate-400 font-normal">(Optional)</span></label>
+                      <label htmlFor="csr-desig" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E]">Designation / Role <span className="text-slate-600 font-normal">(Optional)</span></label>
                       <input
                         type="text"
                         id="csr-desig"
                         placeholder="VP CSR / Sustainability Officer"
                         value={csrData.designation}
                         onChange={(e) => setCsrData({ ...csrData, designation: e.target.value })}
-                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-[#042F2E] rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#042F2E]/15 transition-all shadow-sm"
+                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-[#042F2E] rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:ring-4 focus:ring-[#042F2E]/15 transition-all shadow-sm"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 relative z-10">
                     <div className="space-y-2">
-                      <label htmlFor="csr-email" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Corporate Email Address <span className="text-orange-500">*</span></label>
+                      <label htmlFor="csr-email" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Corporate Email Address <span className="text-orange-700">*</span></label>
                       <input
                         type="email"
                         id="csr-email"
@@ -1001,11 +950,11 @@ const GetInvolved = () => {
                         value={csrData.email}
                         onChange={(e) => setCsrData({ ...csrData, email: e.target.value })}
                         required
-                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-[#042F2E] rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#042F2E]/15 transition-all shadow-sm"
+                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-[#042F2E] rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:ring-4 focus:ring-[#042F2E]/15 transition-all shadow-sm"
                       />
                     </div>
                     <div className="space-y-2">
-                      <label htmlFor="csr-phone" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Direct Phone / WhatsApp <span className="text-orange-500">*</span></label>
+                      <label htmlFor="csr-phone" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Direct Phone / WhatsApp <span className="text-orange-700">*</span></label>
                       <input
                         type="tel"
                         id="csr-phone"
@@ -1013,19 +962,19 @@ const GetInvolved = () => {
                         value={csrData.phone}
                         onChange={(e) => setCsrData({ ...csrData, phone: e.target.value })}
                         required
-                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-[#042F2E] rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#042F2E]/15 transition-all shadow-sm"
+                        className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-[#042F2E] rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:ring-4 focus:ring-[#042F2E]/15 transition-all shadow-sm"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-2 relative z-10">
-                    <label htmlFor="csr-budget" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Estimated Annual CSR Budget Allocation <span className="text-orange-500">*</span></label>
+                    <label htmlFor="csr-budget" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Estimated Annual CSR Budget Allocation <span className="text-orange-700">*</span></label>
                     <select
                       id="csr-budget"
                       value={csrData.budget}
                       onChange={(e) => setCsrData({ ...csrData, budget: e.target.value })}
                       required
-                      className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-[#042F2E] rounded-2xl px-4.5 py-3.5 text-sm font-bold text-[#042F2E] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#042F2E]/15 transition-all shadow-sm"
+                      className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-[#042F2E] rounded-2xl px-4.5 py-3.5 text-sm font-bold text-[#042F2E] focus:bg-white focus:ring-4 focus:ring-[#042F2E]/15 transition-all shadow-sm"
                     >
                       <option value="">Select estimated budget allocation</option>
                       <option value="Under ₹10 Lakhs">Under ₹10 Lakhs (Targeted Field Camp / Pilot)</option>
@@ -1036,30 +985,20 @@ const GetInvolved = () => {
                     </select>
                   </div>
 
-                  <div className="space-y-3 relative z-10">
-                    <label className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Preferred Schedule VII Intervention Pillars <span className="text-orange-500">*</span></label>
+                  <div role="group" aria-labelledby="csr-pillars" className="space-y-3 relative z-10">
+<p id="csr-pillars" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Preferred Schedule VII Intervention Pillars <span className="text-orange-700">*</span></p>
                     <div className="grid grid-cols-1 gap-3">
                       {csrPillarOptions.map((pillar) => {
                         const isChecked = csrData.csrPillars.includes(pillar);
                         return (
                           <label
                             key={pillar}
-                            onClick={() => handleCsrPillarToggle(pillar)}
-                            className={`flex items-center gap-3.5 p-4 rounded-2xl border cursor-pointer transition-all duration-200 text-sm ${
-                              isChecked
+                            className={`flex items-center gap-3.5 p-4 rounded-2xl border cursor-pointer transition-all duration-200 text-sm ${isChecked
                                 ? 'bg-[#042F2E] border-[#042F2E] text-white shadow-lg font-bold -translate-y-0.5'
                                 : 'bg-slate-50/70 hover:bg-white border-slate-200 text-slate-700 hover:border-slate-300 font-medium'
-                            }`}
+                              }`}
                           >
-                            <div className={`w-5 h-5 rounded-lg flex items-center justify-center transition-all ${
-                              isChecked ? 'bg-orange-500 text-white shadow-sm scale-110' : 'bg-white border border-slate-300'
-                            }`}>
-                              {isChecked && (
-                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                                </svg>
-                              )}
-                            </div>
+                            <input type="checkbox" name="csrPillars" value={pillar} checked={isChecked} onChange={() => handleCsrPillarToggle(pillar)} required={!csrData.csrPillars.length && pillar === csrPillarOptions[0]} className="h-5 w-5 shrink-0 accent-[#042F2E]" />
                             <span className="leading-snug">{pillar}</span>
                           </label>
                         );
@@ -1068,7 +1007,7 @@ const GetInvolved = () => {
                   </div>
 
                   <div className="space-y-2 relative z-10">
-                    <label htmlFor="csr-notes" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Project Requirements, Target Locations & Compliance Notes <span className="text-orange-500">*</span></label>
+                    <label htmlFor="csr-notes" className="text-xs font-extrabold uppercase tracking-wider text-[#042F2E] flex items-center gap-1.5">Project Requirements, Target Locations & Compliance Notes <span className="text-orange-700">*</span></label>
                     <textarea
                       id="csr-notes"
                       rows={4}
@@ -1076,7 +1015,7 @@ const GetInvolved = () => {
                       value={csrData.notes}
                       onChange={(e) => setCsrData({ ...csrData, notes: e.target.value })}
                       required
-                      className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-[#042F2E] rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#042F2E]/15 transition-all shadow-sm resize-none"
+                      className="w-full bg-slate-50/80 hover:bg-white border border-slate-200 focus:border-[#042F2E] rounded-2xl px-4.5 py-3.5 text-sm font-medium text-[#042F2E] focus:bg-white focus:ring-4 focus:ring-[#042F2E]/15 transition-all shadow-sm resize-none"
                     />
                   </div>
 
@@ -1106,31 +1045,25 @@ const GetInvolved = () => {
                   </button>
 
                   {status && status.tab === 'csr' && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className={`p-4.5 rounded-2xl text-sm font-semibold flex items-center gap-3 relative z-10 ${
-                        status.type === 'success'
+                    <div
+                      role={status.type === 'error' ? 'alert' : 'status'}
+                      className={`p-4.5 rounded-2xl text-sm font-semibold flex items-center gap-3 relative z-10 ${status.type === 'success'
                           ? 'bg-emerald-50 text-emerald-950 border border-emerald-200 shadow-sm'
                           : 'bg-rose-50 text-rose-950 border border-rose-200 shadow-sm'
-                      }`}
+                        }`}
                     >
                       <span>{status.message}</span>
-                    </motion.div>
+                    </div>
                   )}
                 </form>
               </div>
-            </motion.div>
+            </div>
           )}
 
           {/* ─── TAB 4: GENERAL ENQUIRY (merged Contact page) ─── */}
           {activeTab === 'contact' && (
-            <motion.div
+            <div
               key="contact-panel"
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.5 }}
               className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start"
             >
               {/* Left Column: Coordination Desk Details */}
@@ -1139,9 +1072,9 @@ const GetInvolved = () => {
                   <span className="px-3.5 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-extrabold uppercase tracking-wider">
                     Get in Touch
                   </span>
-                  <h3 className="text-2xl sm:text-3xl font-black text-[#042F2E] tracking-tight">
+                  <h2 className="text-2xl sm:text-3xl font-black text-[#042F2E] tracking-tight">
                     Let's Build a Better Future Together
-                  </h3>
+                  </h2>
                   <p className="text-gray-600 text-sm sm:text-base leading-relaxed">
                     Our coordination team supports donors, volunteers, and institutional partners with prompt and clear communication. Reach the right desk directly below.
                   </p>
@@ -1150,12 +1083,12 @@ const GetInvolved = () => {
                 <div className="space-y-4 pt-4 border-t border-gray-100">
                   {contactCards.map((card) => (
                     <div key={card.title} className="flex items-start gap-4 p-4 rounded-2xl bg-gray-50 border border-gray-100/80">
-                      <span className="w-12 h-12 rounded-xl bg-orange-500 text-white flex items-center justify-center text-[11px] font-black tracking-wider uppercase flex-shrink-0 shadow-sm">
+                      <span className="w-12 h-12 rounded-xl bg-orange-400 text-[#042F2E] flex items-center justify-center text-[11px] font-black tracking-wider uppercase flex-shrink-0 shadow-sm">
                         {card.icon}
                       </span>
                       <div className="min-w-0">
-                        <h5 className="font-bold text-[#042F2E] text-sm sm:text-base">{card.title}</h5>
-                        <p className="text-sm font-semibold text-orange-600 mt-0.5 break-words">{card.desc}</p>
+                        <h3 className="font-bold text-[#042F2E] text-sm sm:text-base">{card.title}</h3>
+                        <p className="text-sm font-semibold text-orange-700 mt-0.5 break-words">{card.desc}</p>
                         <p className="text-xs text-gray-500 mt-1 leading-relaxed">{card.detail}</p>
                       </div>
                     </div>
@@ -1171,7 +1104,7 @@ const GetInvolved = () => {
               <div className="lg:col-span-7">
                 <ContactForm />
               </div>
-            </motion.div>
+            </div>
           )}
         </div>
       </section>
@@ -1181,7 +1114,7 @@ const GetInvolved = () => {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <ScrollReveal>
             <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
-              <span className="text-xs font-bold uppercase tracking-widest text-orange-600 bg-orange-100 px-3.5 py-1.5 rounded-full inline-block">
+              <span className="text-xs font-bold uppercase tracking-widest text-orange-700 bg-orange-100 px-3.5 py-1.5 rounded-full inline-block">
                 Common Queries
               </span>
               <h2 className="text-3xl sm:text-4xl font-black text-[#042F2E]">
@@ -1195,10 +1128,10 @@ const GetInvolved = () => {
             {faqs.map((faq, index) => (
               <ScrollReveal key={index} delay={index + 1}>
                 <div className="bg-white rounded-2xl border border-gray-100 p-6 sm:p-8 shadow-sm hover:shadow-md transition-all">
-                  <h4 className="text-lg sm:text-xl font-bold text-[#042F2E] flex items-start gap-3">
-                    <span className="text-orange-500 font-black">Q.</span>
+                  <h3 className="text-lg sm:text-xl font-bold text-[#042F2E] flex items-start gap-3">
+                    <span className="text-orange-700 font-black">Q.</span>
                     <span>{faq.q}</span>
-                  </h4>
+                  </h3>
                   <p className="text-gray-600 mt-3 text-sm sm:text-base leading-relaxed pl-7">
                     {faq.a}
                   </p>

@@ -15,7 +15,8 @@ export interface IBlog extends Document {
   content: string;
   impactPillar: string;
   tags: string[];
-  featuredImage?: { url: string; key?: string };
+  featuredImage?: { url: string; key?: string } | null;
+  attachments: { key: string; name: string; size: number }[];
   author: Schema.Types.ObjectId;
   likes: Schema.Types.ObjectId[];
   status: StatusEnum;
@@ -63,6 +64,10 @@ const BlogSchema = new Schema<IBlog>(
     featuredImage: {
       url: { type: String },
       key: { type: String },
+    },
+    attachments: {
+      type: [{ key: { type: String, required: true }, name: { type: String, required: true }, size: { type: Number, required: true } }],
+      default: [],
     },
     author: {
       type: Schema.Types.ObjectId,

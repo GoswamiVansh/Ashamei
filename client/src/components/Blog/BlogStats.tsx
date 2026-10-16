@@ -18,18 +18,18 @@ const BlogStats = ({ articleCount }: BlogStatsProps) => {
   ];
 
   return (
-    <section className="relative overflow-hidden rounded-2xl bg-[#042F2E] text-white px-6 py-8 sm:px-10">
+    <section aria-label="Publishing statistics" className="relative overflow-hidden rounded-2xl bg-[#042F2E] text-white px-6 py-8 sm:px-10">
       <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#f97316_1px,transparent_1px)] [background-size:24px_24px]" aria-hidden="true" />
 
       <div className="relative z-10 grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
         {stats.map((stat) => (
-          <div key={stat.label} className="flex items-center gap-3 sm:gap-4 min-w-0">
+          <div key={stat.label} className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4 min-w-0">
             <span className="w-11 h-11 sm:w-12 sm:h-12 flex-shrink-0 inline-flex items-center justify-center rounded-xl bg-white/10 border border-white/15 text-orange-400">
               {stat.icon}
             </span>
             <span className="min-w-0">
               <span className="block text-xl sm:text-2xl font-black leading-none">{stat.value}</span>
-              <span className="block text-xs sm:text-sm text-teal-100/80 font-medium mt-1.5 truncate">{stat.label}</span>
+              <span className="block text-xs sm:text-sm text-teal-100/80 font-medium mt-1.5 leading-relaxed">{stat.label}</span>
             </span>
           </div>
         ))}

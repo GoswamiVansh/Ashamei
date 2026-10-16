@@ -1,12 +1,266 @@
 @import "tailwindcss";
 
+/* Locally hosted Manrope variable font, licensed under SIL OFL 1.1. */
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/manrope/manrope-latin-ext-variable.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/manrope/manrope-latin-variable.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Keep the initial text close to Manrope while its local file downloads.
+   Width adjustments use the bundled font's advance metrics at each weight,
+   measured against Arial using representative headings and body copy.
+   Manrope's vertical metrics are 2132/-600/0 at 2000 units per em. */
+@font-face {
+  font-family: "Manrope Fallback";
+  font-style: normal;
+  font-weight: 200;
+  src: local("Arial"), local("ArialMT");
+  size-adjust: 98.5967%;
+  ascent-override: 108.1172%;
+  descent-override: 30.4270%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Manrope Fallback";
+  font-style: normal;
+  font-weight: 300;
+  src: local("Arial"), local("ArialMT");
+  size-adjust: 100.5641%;
+  ascent-override: 106.0021%;
+  descent-override: 29.8317%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Manrope Fallback";
+  font-style: normal;
+  font-weight: 400;
+  src: local("Arial"), local("ArialMT");
+  size-adjust: 102.5314%;
+  ascent-override: 103.9681%;
+  descent-override: 29.2593%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Manrope Fallback";
+  font-style: normal;
+  font-weight: 500;
+  src: local("Arial"), local("ArialMT");
+  size-adjust: 104.4988%;
+  ascent-override: 102.0107%;
+  descent-override: 28.7085%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Manrope Fallback";
+  font-style: normal;
+  font-weight: 600;
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  size-adjust: 98.8220%;
+  ascent-override: 107.8707%;
+  descent-override: 30.3576%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Manrope Fallback";
+  font-style: normal;
+  font-weight: 700;
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  size-adjust: 100.6481%;
+  ascent-override: 105.9135%;
+  descent-override: 29.8068%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Manrope Fallback";
+  font-style: normal;
+  font-weight: 800;
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  size-adjust: 102.4742%;
+  ascent-override: 104.0261%;
+  descent-override: 29.2757%;
+  line-gap-override: 0%;
+}
+
+@theme {
+  --font-sans: "Manrope", "Manrope Fallback", "Segoe UI", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  /* Manrope's strongest native weight keeps existing bold headings crisp. */
+  --font-weight-black: 800;
+}
+
 @layer base {
+  :focus-visible {
+    outline: 3px solid #0b514b;
+    outline-offset: 4px;
+    box-shadow: 0 0 0 2px #fff;
+  }
+
+  html { scroll-padding-top: 6rem; font-family: var(--font-sans); }
+
+  button, input, select, textarea, optgroup, ::file-selector-button {
+    font-family: inherit;
+  }
+
+  code, kbd, samp, pre {
+    font-family: var(--font-sans);
+  }
+
   body {
     @apply bg-white text-gray-800 font-sans antialiased overflow-x-hidden;
   }
 }
 
+/* Keep form fields readable and avoid iOS zoom when a phone keyboard opens. */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 /* Custom animations & gradients matching Ashamei reference design */
+.partner-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 320px;
+  aspect-ratio: 4 / 1;
+  overflow: hidden;
+  background: #f7f2e8;
+}
+
+.partner-banner__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.partner-banner__content {
+  position: relative;
+  width: 40%;
+  margin-left: 10.3%;
+  padding: 32px 0;
+}
+
+.partner-banner__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  color: #b34b0b;
+  font-size: clamp(10px, 0.9vw, 13px);
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.partner-banner__eyebrow span {
+  width: 38px;
+  height: 1px;
+  background: #ffbd90;
+}
+
+.partner-banner__heading {
+  color: #042f2e;
+  font-family: var(--font-sans);
+  font-size: clamp(34px, 3.45vw, 58px);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+}
+
+.partner-banner__heading span {
+  display: block;
+  color: #bc530b;
+}
+
+.partner-banner__description {
+  max-width: 490px;
+  margin-top: 16px;
+  color: #585e5c;
+  font-size: clamp(13px, 1.1vw, 17px);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.partner-banner__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 48px;
+  margin-top: 16px;
+  padding: 12px 32px;
+  border-radius: 999px;
+  background: #ff7b25;
+  color: #042f2e;
+  font-size: 14px;
+  font-weight: 800;
+  transition: background-color 180ms ease;
+}
+
+.partner-banner__button:hover {
+  background: #e96112;
+}
+
+.partner-banner__button:focus-visible {
+  outline: 3px solid #042f2e;
+  outline-offset: 4px;
+}
+
+@media (max-width: 767px) {
+  .partner-banner {
+    align-items: flex-start;
+    min-height: 580px;
+    aspect-ratio: auto;
+  }
+
+  .partner-banner__image {
+    top: auto;
+    left: auto;
+    bottom: 0;
+    right: 0;
+    height: 260px;
+    width: auto;
+    min-width: 100%;
+    max-width: none;
+  }
+
+  .partner-banner__content {
+    width: 100%;
+    margin-left: 0;
+    padding: 36px 24px 280px;
+  }
+
+  .partner-banner__heading {
+    max-width: 480px;
+    font-size: clamp(32px, 6vw, 44px);
+    line-height: 1.05;
+  }
+
+  .partner-banner__description {
+    max-width: 460px;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+}
+
 @keyframes float {
 
   0%,
@@ -55,4 +309,32 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: #f97316;
+}
+
+/* Mega-dropdown animation */
+@keyframes megaDropdownIn {
+  from {
+    transform: translateY(-8px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -1,0 +1,127 @@
+{
+  "description": "Source URLs and usage references for existing fixed site photographs. Photographs supplied by Unsplash; no photographer identity is inferred from the CDN URL. Cached originals are preserved for deterministic offline optimization.",
+  "images": [
+    {
+      "url": "https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1200&q=80",
+      "source": "source-images/photo-1488521787991-ed7bbaae773c.c8a95940546c.webp",
+      "provider": "Unsplash",
+      "referencedBy": [
+        "client/src/pages/Home.tsx"
+      ],
+      "sha256": "cb3401b50180c5c4ebbe87977af6e626afc2a0bb9c54c9797e1b1e1d220f8df3",
+      "bytes": 218482,
+      "width": 1200,
+      "height": 800
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1497486751825-1233686d5d80?auto=format&fit=crop&w=1600&q=80",
+      "source": "source-images/photo-1497486751825-1233686d5d80.933110c96179.webp",
+      "provider": "Unsplash",
+      "referencedBy": [
+        "client/src/components/Blog/constants.tsx"
+      ],
+      "sha256": "9d151b331be9a1bb361becbe17572a8fc5bf375aff5237ac73adac92ca0f87c2",
+      "bytes": 406324,
+      "width": 1600,
+      "height": 1142
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1200&q=80",
+      "source": "source-images/photo-1509062522246-3755977927d7.d3fc48b49220.webp",
+      "provider": "Unsplash",
+      "referencedBy": [
+        "client/src/utils/data.ts"
+      ],
+      "sha256": "c769adbed847e929917e9183932bdefd9ad0b51dbe3eee37129356850beaa1ca",
+      "bytes": 104966,
+      "width": 1200,
+      "height": 747
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1509099836639-18ba1795216d?auto=format&fit=crop&w=700&q=80",
+      "source": "source-images/photo-1509099836639-18ba1795216d.856b1ffa6dd0.webp",
+      "provider": "Unsplash",
+      "referencedBy": [
+        "client/src/components/Blog/constants.tsx"
+      ],
+      "sha256": "dcce66e5f444657e5e77d491eda567c6c75f85040fe4821081f04287d565a046",
+      "bytes": 63502,
+      "width": 700,
+      "height": 556
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=700&q=80",
+      "source": "source-images/photo-1509391366360-2e959784a276.5d117c02c7f5.webp",
+      "provider": "Unsplash",
+      "referencedBy": [
+        "client/src/components/Blog/constants.tsx"
+      ],
+      "sha256": "1a100fd3266b98007aa70a08c2b932ca698af210422bd1b516dde38626bce1a5",
+      "bytes": 76836,
+      "width": 700,
+      "height": 466
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1559526324-4b87b5e36e44?auto=format&fit=crop&w=1200&q=80",
+      "source": "source-images/photo-1559526324-4b87b5e36e44.f5350e45bb6f.webp",
+      "provider": "Unsplash",
+      "referencedBy": [
+        "client/src/utils/data.ts"
+      ],
+      "sha256": "7d87585fa6df0f031e04a1f898a274f79487230362720c1fe45af9b71846668c",
+      "bytes": 107488,
+      "width": 1200,
+      "height": 800
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?auto=format&fit=crop&w=1200&q=80",
+      "source": "source-images/photo-1582213782179-e0d53f98f2ca.48ce03dfec81.webp",
+      "provider": "Unsplash",
+      "referencedBy": [
+        "client/src/utils/data.ts",
+        "client/src/components/FoundationStory.tsx"
+      ],
+      "sha256": "a45dd3d6a539cec9fa244fab0277fa5f14ce1209ebd38b0d55d62fc5692da48e",
+      "bytes": 159084,
+      "width": 1200,
+      "height": 800
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=1200&q=80",
+      "source": "source-images/photo-1584515979956-d9f6e5d09982.bd535c55b0d2.webp",
+      "provider": "Unsplash",
+      "referencedBy": [
+        "client/src/utils/data.ts"
+      ],
+      "sha256": "7f05b886f49727b491378bc6d54aefe7664b488c4d733aa8959eece88c81b5e7",
+      "bytes": 113390,
+      "width": 1200,
+      "height": 960
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1594708767771-a7502209ff51?auto=format&fit=crop&w=900&h=1200&q=80",
+      "source": "source-images/photo-1594708767771-a7502209ff51.3ae992aa456f.webp",
+      "provider": "Unsplash",
+      "referencedBy": [
+        "client/src/components/Blog/constants.tsx"
+      ],
+      "sha256": "92373aed63e9f5445c833e9af74f830ed1bcc2fac0a0e86523d3d00c25bf28e5",
+      "bytes": 174526,
+      "width": 900,
+      "height": 1200
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1607748862156-7c548e7e98f4?auto=format&fit=crop&w=1200&q=80",
+      "source": "source-images/photo-1607748862156-7c548e7e98f4.81ed2ed20515.webp",
+      "provider": "Unsplash",
+      "referencedBy": [
+        "client/src/utils/data.ts"
+      ],
+      "sha256": "0c1741ae6cd28ef498023b7595035943abaaccf905d5d1e2c6f4404574ebb388",
+      "bytes": 280756,
+      "width": 1200,
+      "height": 1800
+    }
+  ],
+  "failures": []
+}

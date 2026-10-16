@@ -7,6 +7,10 @@ export interface IUser extends Document {
   fullname: string;
   picture?: string;
   role: "user" | "admin";
+  authVersion: number;
+  passwordResetTokenHash?: string;
+  passwordResetExpiresAt?: Date;
+  passwordResetRequestedAt?: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;
 }
 
@@ -37,6 +41,10 @@ const userSchema = new Schema<IUser>(
       enum: ["user", "admin"],
       default: "user",
     },
+    authVersion: { type: Number, default: 0, select: false },
+    passwordResetTokenHash: { type: String, select: false, index: true, sparse: true },
+    passwordResetExpiresAt: { type: Date, select: false },
+    passwordResetRequestedAt: { type: Date, select: false },
   },
   { timestamps: true, minimize: true }
 );

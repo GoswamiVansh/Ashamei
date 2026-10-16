@@ -6,10 +6,15 @@ bun.lock
 dist
 build
 out
+*.tsbuildinfo
 
 # Environment variables
 .env
 *.local
+
+# User Uploads
+uploads/
+server/uploads/
 
 # Logs
 logs
@@ -29,3 +34,13 @@ pnpm-debug.log*
 *.njsproj
 *.sln
 *.sw?
+
+# Disposable integration-test data and browser evidence
+tests/production-test-*/
+tests/browser-test-*/
+tests/story-upload-test-*/
+tests/artifacts/
+tests/admin-test-*/
+tests/admin-settings-test-*/
+tests/admin-donations-test-*/
+tests/password-reset-test-*/

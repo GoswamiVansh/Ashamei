@@ -2,21 +2,24 @@ import { Response, CookieOptions } from "express";
 import env from "../config/env";
 
 /**
- * The site and API are deployed on different hosts (Vercel + a Node host), so
- * the auth cookies must be SameSite=None to survive the cross-site XHR — and
- * SameSite=None is only honoured alongside Secure.
+ * Docker serves site and API on the same origin. Production cookies require
+ * HTTPS. Separate-site deployments may opt into None, subject to browser
+ * third-party-cookie restrictions; same-origin deployment is preferred.
  */
 const baseOptions = (): CookieOptions => ({
   httpOnly: true,
   secure: env.isProduction,
-  sameSite: env.isProduction ? "none" : "lax",
+  sameSite: env.cookieSameSite,
   path: "/",
   ...(env.cookieDomain ? { domain: env.cookieDomain } : {}),
 });
 
+export const setAccessCookie = (res: Response, accessToken: string) => {
+  res.cookie("accessToken", accessToken, { ...baseOptions(), maxAge: env.accessTokenMs });
+};
 export const setCookie = (res: Response, accessToken: string, refreshToken: string) => {
-  res.cookie("accessToken", accessToken, { ...baseOptions(), maxAge: 15 * 60 * 1000 });
-  res.cookie("refreshToken", refreshToken, { ...baseOptions(), maxAge: 7 * 24 * 60 * 60 * 1000 });
+  setAccessCookie(res, accessToken);
+  res.cookie("refreshToken", refreshToken, { ...baseOptions(), maxAge: env.refreshTokenMs });
 };
 
 export const clearCookie = (res: Response) => {

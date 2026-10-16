@@ -1,17 +1,24 @@
-import { Router, Request, Response } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
 import Blog, { StatusEnum } from '../models/Blog';
 import Comment from '../models/Comment';
 import Subscriber from '../models/Subscriber';
 import mongoose, { type FilterQuery } from 'mongoose';
 import { authMiddleware } from '../middlewares/authMiddleware';
-import { escapeRegex } from '../middleware/security';
+import { escapeRegex, writeLimiter } from '../middleware/security';
+import { isValidEmail } from '../middleware/validation';
+import { sanitizeRichText, sanitizeBlogForRead } from '../utils/sanitizeHtml';
+import { blogUpload, getBlogMedia, BlogMediaError } from '../middleware/blogUpload';
+
+import { downloadBlogAttachment } from './blogAttachment';
 
 const router = Router();
+
+router.get('/:blogId/attachments/:key', downloadBlogAttachment());
 
 /* -------------------------------------------------------------------------- */
 /*                          GET /api/blogs — List Blogs                       */
 /* -------------------------------------------------------------------------- */
-router.get('/', async (req: Request, res: Response) => {
+router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const {
       tags,
@@ -27,21 +34,11 @@ router.get('/', async (req: Request, res: Response) => {
 
     const query: FilterQuery<any> = {};
 
-    // Public users only see approved blogs
-    // Admin requests can pass status param to see all
-    if (status) {
-      const statuses = (status as string).split(',').filter(Boolean);
-      if (statuses.length === 1) {
-        query.status = statuses[0];
-      } else if (statuses.length > 1) {
-        query.status = { $in: statuses };
-      }
-    } else {
-      query.status = StatusEnum.Approved;
-    }
+    // Public filters must never select unpublished content.
+    query.status = StatusEnum.Approved;
 
     if (category) {
-      const cats = (category as string).split(',').filter(Boolean);
+      const cats = String(category).split(',').filter(Boolean);
       if (cats.length > 0) {
         query.category = { $in: cats };
       }
@@ -56,7 +53,7 @@ router.get('/', async (req: Request, res: Response) => {
     }
 
     if (tags) {
-      const tagList = (tags as string).split(',').filter(Boolean);
+      const tagList = String(tags).split(',').filter(Boolean);
       if (tagList.length > 0) {
         query.tags = { $in: tagList };
       }
@@ -74,7 +71,7 @@ router.get('/', async (req: Request, res: Response) => {
     const pageNum = Math.max(1, parseInt(page as string, 10) || 1);
     const limitNum = Math.max(1, Math.min(50, parseInt(limit as string, 10) || 10));
 
-    const isAdminRequest = (status as string)?.includes('pending') || (status as string)?.includes('rejected');
+    const isAdminRequest = String(status)?.includes('pending') || String(status)?.includes('rejected');
     let sortCriteria: Record<string, 1 | -1> = isAdminRequest
       ? { createdAt: -1 }
       : { approvedAt: -1, createdAt: -1 };
@@ -95,7 +92,7 @@ router.get('/', async (req: Request, res: Response) => {
     ]);
 
     return res.json({
-      data: blogs,
+      data: blogs.map(sanitizeBlogForRead),
       meta: {
         total,
         page: pageNum,
@@ -103,21 +100,22 @@ router.get('/', async (req: Request, res: Response) => {
       },
     });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    if (error instanceof BlogMediaError) return res.status(400).json({ success: false, message: error.message });
+    return next(error);
   }
 });
 
 /* -------------------------------------------------------------------------- */
 /*                  GET /api/blogs/me — List user's own blogs                 */
 /* -------------------------------------------------------------------------- */
-router.get('/me', authMiddleware, async (req: Request, res: Response) => {
+router.get('/me', authMiddleware, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { status, page = '1', limit = '10' } = req.query;
     
     const query: any = { author: req.user?._id };
 
     if (status) {
-      const statuses = (status as string).split(',').filter(Boolean);
+      const statuses = String(status).split(',').filter(Boolean);
       query.status = statuses.length === 1 ? statuses[0] : { $in: statuses };
     } else {
       query.status = { $in: [StatusEnum.Approved, StatusEnum.Pending, StatusEnum.Draft, StatusEnum.Rejected] };
@@ -137,18 +135,19 @@ router.get('/me', authMiddleware, async (req: Request, res: Response) => {
     ]);
 
     return res.json({
-      data: blogs,
+      data: blogs.map(sanitizeBlogForRead),
       meta: { total, page: pageNum, limit: limitNum },
     });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    if (error instanceof BlogMediaError) return res.status(400).json({ success: false, message: error.message });
+    return next(error);
   }
 });
 
 /* -------------------------------------------------------------------------- */
 /*                      GET /api/blogs/:slug — Blog Detail                    */
 /* -------------------------------------------------------------------------- */
-router.get('/:slug', async (req: Request, res: Response) => {
+router.get('/:slug', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { slug } = req.params;
 
@@ -166,16 +165,17 @@ router.get('/:slug', async (req: Request, res: Response) => {
       return res.status(404).json({ success: false, message: 'Blog not found' });
     }
 
-    return res.json(blog);
+    return res.json(sanitizeBlogForRead(blog));
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    if (error instanceof BlogMediaError) return res.status(400).json({ success: false, message: error.message });
+    return next(error);
   }
 });
 
 /* -------------------------------------------------------------------------- */
 /*               GET /api/blogs/:blogId/comments — Fetch Comments             */
 /* -------------------------------------------------------------------------- */
-router.get('/:blogId/comments', async (req: Request, res: Response) => {
+router.get('/:blogId/comments', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { blogId } = req.params;
     const { cursor } = req.query;
@@ -193,6 +193,7 @@ router.get('/:blogId/comments', async (req: Request, res: Response) => {
       query._id = { $lt: new mongoose.Types.ObjectId(cursor as string) };
     }
 
+    if (!await Blog.exists({ _id: blogId, status: StatusEnum.Approved })) return res.status(404).json({ success: false, message: "Blog not found" });
     const comments = await Comment.find(query)
       .populate('user', 'fullname picture')
       .sort({ _id: -1 })
@@ -201,49 +202,47 @@ router.get('/:blogId/comments', async (req: Request, res: Response) => {
 
     return res.json(comments);
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    if (error instanceof BlogMediaError) return res.status(400).json({ success: false, message: error.message });
+    return next(error);
   }
 });
 
 /* -------------------------------------------------------------------------- */
 /*                  POST /api/blogs/subscribe — Email Subscribe               */
 /* -------------------------------------------------------------------------- */
-router.post('/subscribe', async (req: Request, res: Response) => {
+router.post('/subscribe', writeLimiter, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { email } = req.body;
 
-    if (!email || !/\S+@\S+\.\S+/.test(email)) {
+    if (!isValidEmail(email)) {
       return res.status(400).json({ success: false, message: 'Valid email is required' });
     }
 
-    const existing = await Subscriber.findOne({ email: email.toLowerCase() });
+    const normalized = email.trim().toLowerCase();
+
+    const existing = await Subscriber.findOne({ email: normalized });
     if (existing) {
       return res.status(400).json({ success: false, message: 'Email already subscribed' });
     }
 
-    await Subscriber.create({ email: email.toLowerCase() });
+    await Subscriber.create({ email: normalized });
 
     return res.status(201).json({
       success: true,
       message: 'Successfully subscribed to blog updates!',
     });
-  } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+  } catch (error) {
+    console.error('Blog subscribe error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to subscribe' });
   }
 });
 
 /* -------------------------------------------------------------------------- */
 /*                  POST /api/blogs — Create blog (User)                      */
 /* -------------------------------------------------------------------------- */
-import multer from 'multer';
-import path from 'path';
-
-const upload = multer({
-  storage: multer.diskStorage({
-    destination: (req, file, cb) => cb(null, path.join(__dirname, '../../uploads')),
-    filename: (req, file, cb) => cb(null, `${Date.now()}-${file.originalname}`),
-  })
-});
+// Uses the shared uploader: size-capped, MIME-allowlisted, and it rewrites the
+// attacker-controlled originalname. A bare multer() here would let any
+// authenticated user write an arbitrarily named, arbitrarily large file.
 
 const parseBodyData = (req: Request) => {
   if (req.body.data) {
@@ -256,13 +255,13 @@ const parseBodyData = (req: Request) => {
   }
 };
 
-router.post('/', authMiddleware, upload.single('document'), async (req: Request, res: Response) => {
+router.post('/', authMiddleware, blogUpload, async (req: Request, res: Response, next: NextFunction) => {
   try {
     parseBodyData(req);
 
     const { title, category, content, impactPillar, excerpt, metaDescription } = req.body;
     let { tags, slug } = req.body;
-    const file = req.file;
+    const media = getBlogMedia(req);
 
     // Parse tags
     if (typeof tags === 'string') {
@@ -273,26 +272,26 @@ router.post('/', authMiddleware, upload.single('document'), async (req: Request,
       slug = (title || 'untitled').toLowerCase().replace(/ /g, '-').replace(/[^\w-]+/g, '');
     }
 
-    let featuredImage;
-    if (file) {
-      featuredImage = { url: `/uploads/${file.filename}`, key: file.filename };
-    }
 
     const existing = await Blog.findOne({ slug });
     if (existing) {
       slug += '-' + Date.now();
     }
 
+    const publishingDirectly = req.user?.role === 'admin' && req.body.status !== StatusEnum.Draft;
     const newBlog = await Blog.create({
       title,
       slug,
       category,
-      content,
+      // Rendered on the public page with dangerouslySetInnerHTML — strip
+      // scripts and event handlers before anything reaches the database.
+      content: sanitizeRichText(content),
       impactPillar: impactPillar || 'Social',
       tags: tags || [],
-      featuredImage,
+      ...media,
       author: req.user?._id, // Set author from token
-      status: StatusEnum.Pending, // Users always submit as pending
+      status: req.body.status === StatusEnum.Draft ? StatusEnum.Draft : publishingDirectly ? StatusEnum.Approved : StatusEnum.Pending,
+      approvedAt: publishingDirectly ? new Date() : undefined,
       isFeatured: false,
       metaDescription,
       excerpt,
@@ -300,19 +299,20 @@ router.post('/', authMiddleware, upload.single('document'), async (req: Request,
     
     return res.status(201).json({ success: true, data: newBlog });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    if (error instanceof BlogMediaError) return res.status(400).json({ success: false, message: error.message });
+    return next(error);
   }
 });
 
 /* -------------------------------------------------------------------------- */
 /*                  POST /api/blogs/:blogId/comment — Add Comment             */
 /* -------------------------------------------------------------------------- */
-router.post('/:blogId/comment', authMiddleware, async (req: Request, res: Response) => {
+router.post('/:blogId/comment', authMiddleware, writeLimiter, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { blogId } = req.params;
     const { text } = req.body;
 
-    if (!text) {
+    if (typeof text !== "string" || !text.trim() || text.length > 5000) {
       return res.status(400).json({ success: false, message: 'Comment text is required' });
     }
 
@@ -320,7 +320,7 @@ router.post('/:blogId/comment', authMiddleware, async (req: Request, res: Respon
       return res.status(404).json({ success: false, message: 'Blog not found' });
     }
 
-    const blog = await Blog.findById(blogId);
+    const blog = await Blog.findOne({ _id: blogId, status: StatusEnum.Approved });
     if (!blog) {
       return res.status(404).json({ success: false, message: 'Blog not found' });
     }
@@ -331,21 +331,21 @@ router.post('/:blogId/comment', authMiddleware, async (req: Request, res: Respon
       text,
     });
 
-    blog.totalComments += 1;
-    await blog.save();
+    await Blog.updateOne({ _id: blogId }, { $inc: { totalComments: 1 } });
 
     const populatedComment = await newComment.populate('user', 'fullname picture');
 
     return res.status(201).json({ success: true, data: populatedComment });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    if (error instanceof BlogMediaError) return res.status(400).json({ success: false, message: error.message });
+    return next(error);
   }
 });
 
 /* -------------------------------------------------------------------------- */
 /*                  POST /api/blogs/:blogId/like — Toggle Like                */
 /* -------------------------------------------------------------------------- */
-router.post('/:blogId/like', authMiddleware, async (req: Request, res: Response) => {
+router.post('/:blogId/like', authMiddleware, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { blogId } = req.params;
     const userId = req.user?._id;
@@ -354,32 +354,28 @@ router.post('/:blogId/like', authMiddleware, async (req: Request, res: Response)
       return res.status(404).json({ success: false, message: 'Blog not found' });
     }
 
-    const blog = await Blog.findById(blogId);
+    const blog = await Blog.findOne({ _id: blogId, status: StatusEnum.Approved });
     if (!blog) {
       return res.status(404).json({ success: false, message: 'Blog not found' });
     }
 
-    const likeIndex = blog.likes.indexOf(userId as any);
-
-    if (likeIndex === -1) {
-      blog.likes.push(userId as any);
-      blog.totalLikes += 1;
-    } else {
-      blog.likes.splice(likeIndex, 1);
-      blog.totalLikes -= 1;
-    }
-
-    await blog.save();
-    return res.status(200).json({ success: true, isLiked: likeIndex === -1, totalLikes: blog.totalLikes });
+    const id = new mongoose.Types.ObjectId(userId);
+    const updated = await Blog.findOneAndUpdate({ _id: blogId, status: StatusEnum.Approved }, [
+      { $set: { likes: { $cond: [{ $in: [id, { $ifNull: ['$likes', []] }] }, { $setDifference: ['$likes', [id]] }, { $concatArrays: [{ $ifNull: ['$likes', []] }, [id]] }] } } },
+      { $set: { totalLikes: { $size: '$likes' } } },
+    ], { new: true });
+    if (!updated) return res.status(404).json({ success: false, message: 'Blog not found' });
+    return res.json({ success: true, isLiked: updated.likes.some((like: unknown) => String(like) === userId), totalLikes: updated.totalLikes });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    if (error instanceof BlogMediaError) return res.status(400).json({ success: false, message: error.message });
+    return next(error);
   }
 });
 
 /* -------------------------------------------------------------------------- */
 /*                  PUT /api/blogs/:blogId — Edit Blog (User)                 */
 /* -------------------------------------------------------------------------- */
-router.put('/:blogId', authMiddleware, upload.single('document'), async (req: Request, res: Response) => {
+router.put('/:blogId', authMiddleware, blogUpload, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { blogId } = req.params;
     const userId = req.user?._id;
@@ -396,7 +392,7 @@ router.put('/:blogId', authMiddleware, upload.single('document'), async (req: Re
     parseBodyData(req);
     const { title, category, content, impactPillar, excerpt, metaDescription } = req.body;
     let { tags, status } = req.body;
-    const file = req.file;
+    const media = getBlogMedia(req, blog.attachments || []);
 
     if (typeof tags === 'string') {
       try { tags = JSON.parse(tags); } catch { tags = tags.split(',').map((t: string) => t.trim()).filter(Boolean); }
@@ -404,35 +400,41 @@ router.put('/:blogId', authMiddleware, upload.single('document'), async (req: Re
 
     if (title) blog.title = title;
     if (category) blog.category = category;
-    if (content) blog.content = content;
+    if (content) blog.content = sanitizeRichText(content);
     if (impactPillar) blog.impactPillar = impactPillar;
     if (excerpt !== undefined) blog.excerpt = excerpt;
     if (metaDescription !== undefined) blog.metaDescription = metaDescription;
     if (tags) blog.tags = tags;
     
-    // User can save as draft or submit for review (Pending). They can't set it to Approved.
-    if (status === StatusEnum.Draft || status === StatusEnum.Pending) {
+    // Role comes from the authenticated account, never the submitted payload.
+    // Admin edits stay published; an omitted status never publishes a saved draft.
+    if (req.user?.role === 'admin') {
+      const nextStatus = status === StatusEnum.Draft || (status === undefined && blog.status === StatusEnum.Draft)
+        ? StatusEnum.Draft : StatusEnum.Approved;
+      if (nextStatus === StatusEnum.Approved && (blog.status !== StatusEnum.Approved || !blog.approvedAt)) blog.approvedAt = new Date();
+      blog.status = nextStatus;
+    } else if (status === StatusEnum.Draft || status === StatusEnum.Pending) {
       blog.status = status;
     } else {
       blog.status = StatusEnum.Pending; // default back to pending if they edit it
     }
 
-    if (file) {
-      blog.featuredImage = { url: `/uploads/${file.filename}`, key: file.filename };
-    }
+    blog.attachments = media.attachments;
+    if (media.featuredImage !== undefined) blog.featuredImage = media.featuredImage;
 
     await blog.save();
 
     return res.status(200).json({ success: true, data: blog });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    if (error instanceof BlogMediaError) return res.status(400).json({ success: false, message: error.message });
+    return next(error);
   }
 });
 
 /* -------------------------------------------------------------------------- */
 /*                  DELETE /api/blogs/:blogId — Delete Blog (User)            */
 /* -------------------------------------------------------------------------- */
-router.delete('/:blogId', authMiddleware, async (req: Request, res: Response) => {
+router.delete('/:blogId', authMiddleware, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { blogId } = req.params;
     const userId = req.user?._id;
@@ -450,7 +452,8 @@ router.delete('/:blogId', authMiddleware, async (req: Request, res: Response) =>
 
     return res.status(200).json({ success: true, message: 'Blog deleted successfully' });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    if (error instanceof BlogMediaError) return res.status(400).json({ success: false, message: error.message });
+    return next(error);
   }
 });
 

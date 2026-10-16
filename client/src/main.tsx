@@ -1,10 +1,7 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
 import './styles/index.css';
-import App from './App.tsx';
+import { startAfterInitialPaint } from './utils/startAfterInitialPaint';
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-);
+const root = document.getElementById('root')!;
+startAfterInitialPaint(root.hasChildNodes(), () => {
+  void import('./bootstrap').then(({ mountApp }) => mountApp(root));
+});

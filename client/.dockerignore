@@ -1,0 +1,21 @@
+# The host tree carries win32/msvc native binaries (@rolldown/binding-win32-x64-msvc,
+# @tailwindcss/oxide-win32-x64-msvc, lightningcss-win32-x64-msvc). Copying them
+# over the Linux ones installed inside the image makes `npm run build` fail.
+node_modules
+**/node_modules
+
+# Build output is produced inside the image.
+dist
+build
+
+.env
+.env.*
+!.env.example
+
+.git
+.gitignore
+.dockerignore
+Dockerfile
+*.log
+npm-debug.log*
+.DS_Store

@@ -1,0 +1,37 @@
+{
+  "tool": "Built-in image_gen",
+  "created": "2026-10-16",
+  "outputDirectory": "client/public/pillar-banners",
+  "widths": [
+    640,
+    960,
+    1600,
+    2048
+  ],
+  "format": "WebP",
+  "composition": "3:1 landscape; Indian community subjects on the right, quiet darker left for live website text; warm daylight and forest-green/earth tones; no text, logos, UI, or watermarks.",
+  "assets": [
+    {
+      "name": "education",
+      "prompt": "Use case: photorealistic-natural. Asset type: wide website pillar hero banner for Ashamei Foundation, rural India. An Indian woman teacher in a simple cotton kurta helping a small group of Indian schoolchildren with open notebooks in a bright rural community learning room, wooden desks, a book shelf and green trees outside. Warm eye contact, curious engaged children, no posing. Composition: panoramic landscape, 3:1 aspect ratio, main people and meaningful action concentrated on the RIGHT half (roughly x=60–90%); LEFT half quiet darker softly blurred interior or foliage providing negative space for overlaid website text. Keep all important faces inside the central vertical 65% for responsive cropping. Authentic Indian people, dignified documentary photography, realistic anatomy and hands, natural skin texture, warm daylight, deep forest green shadows and muted warm earth tones. Photo only: NO text, captions, logos, watermarks, UI, buttons, frames or graphic overlays. Cohesive premium editorial visual, not a stock-photo handshake or posed lineup."
+    },
+    {
+      "name": "livelihoods",
+      "prompt": "Use case: photorealistic-natural. Asset type: wide website pillar hero banner for Ashamei Foundation, rural India. Indian women artisans in colorful everyday saris working together at sewing machines and folding handmade textiles in a welcoming rural cooperative workshop. One woman guiding another with a fabric pattern, confident collaborative expressions, authentic tools and fabric textures. Composition: panoramic landscape, 3:1 aspect ratio, main people and meaningful action concentrated on the RIGHT half (roughly x=60–90%); LEFT half quiet darker softly blurred interior or foliage providing negative space for overlaid website text. Keep all important faces inside the central vertical 65% for responsive cropping. Authentic Indian people, dignified documentary photography, realistic anatomy and hands, natural skin texture, warm daylight, deep forest green shadows and muted warm earth tones. Photo only: NO text, captions, logos, watermarks, UI, buttons, frames or graphic overlays. Cohesive premium editorial visual, not a stock-photo handshake or posed lineup."
+    },
+    {
+      "name": "csr",
+      "prompt": "Use case: photorealistic-natural. Asset type: wide website pillar hero banner for Ashamei Foundation, rural India. Indian community volunteers and local residents planting a young tree beside a newly improved village community learning center. A small mixed group of Indian adults in everyday clothes and simple unbranded volunteer shirts working side by side, hands tending soil, collaboration and care. Composition: panoramic landscape, 3:1 aspect ratio, main people and meaningful action concentrated on the RIGHT half (roughly x=60–90%); LEFT half quiet darker softly blurred interior or foliage providing negative space for overlaid website text. Keep all important faces inside the central vertical 65% for responsive cropping. Authentic Indian people, dignified documentary photography, realistic anatomy and hands, natural skin texture, warm daylight, deep forest green shadows and muted warm earth tones. Photo only: NO text, captions, logos, watermarks, UI, buttons, frames or graphic overlays. Cohesive premium editorial visual, not a stock-photo handshake or posed lineup."
+    },
+    {
+      "name": "financial-assistance",
+      "prompt": "Use case: photorealistic-natural. Asset type: wide website pillar hero banner for Ashamei Foundation, rural India. An Indian woman community facilitator sitting with two Indian women self-help group members at a wooden table in a village community center, reviewing an open ledger and education paperwork together. Reassuring respectful expressions, a school bag and simple stationery, financial inclusion through practical guidance, no cash handover. Composition: panoramic landscape, 3:1 aspect ratio, main people and meaningful action concentrated on the RIGHT half (roughly x=60–90%); LEFT half quiet darker softly blurred interior or foliage providing negative space for overlaid website text. Keep all important faces inside the central vertical 65% for responsive cropping. Authentic Indian people, dignified documentary photography, realistic anatomy and hands, natural skin texture, warm daylight, deep forest green shadows and muted warm earth tones. Photo only: NO text, captions, logos, watermarks, UI, buttons, frames or graphic overlays. Cohesive premium editorial visual, not a stock-photo handshake or posed lineup."
+    }
+  ],
+  "health": {
+    "name": "health",
+    "source": "User-supplied health banner screenshot",
+    "treatment": "Built-in image edit removing baked-in website UI and extending the left background. Preserves reference scene as closely as possible; not a pixel-identical original photograph.",
+    "prompt": "Use case: precise-object-edit / identity-preserve. This supplied screenshot is the HEALTH BANNER IMAGE TO PRESERVE, not merely a style reference. Remove only the website UI: logo and navigation along the top, orange category pill, white heading and paragraph at left, underline, back button and white strip along the bottom. Reconstruct the underlying photographic background seamlessly. Keep the SAME Indian woman clinician in white coat and blue surgical mask examining the SAME smiling Indian schoolgirl in blue school uniform on the RIGHT, identical faces, pose, hands, clothing, lighting, village background, and camera framing as closely as possible. Do not invent a different doctor, patient, activity or scene. Restore a clean professional high-resolution wide landscape banner around 3:1, gently extend the dark green quiet LEFT background if needed for width. Important faces inside central 65% of image height. Preserve natural photographic detail and warm Indian village colors. Photo only, no letters, typography, UI, buttons, logo, watermark. The output will have live website text overlaid on the left."
+  }
+}

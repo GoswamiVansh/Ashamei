@@ -2,9 +2,11 @@ import type { CSSProperties } from "react";
 import type { BlogPost } from "./types";
 import { CATEGORIES } from "./constants";
 import resolveMediaUrl from "../../utils/mediaUrl";
+import { getFallbackImageSource } from '../ResponsiveImage';
 
-export const FALLBACK_POST_IMAGE =
-  "https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?w=800&q=80";
+export const FALLBACK_POST_IMAGE = getFallbackImageSource(
+  "https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1200&q=80"
+);
 
 export const formatBlogDate = (dateString?: string): string => {
   if (!dateString) return "";
@@ -37,18 +39,30 @@ export const getPostImage = (post: BlogPost): string => {
   return resolveMediaUrl(raw, FALLBACK_POST_IMAGE);
 };
 
-/** Tint a category chip with the colour defined for it in constants. */
+// Category hues remain decorative; their darker text shades pass AA on the tint.
+export const CATEGORY_TEXT_COLORS: Record<string, string> = {
+  healthcare: '#b91c1c',
+  education: '#1d4ed8',
+  livelihoods: '#047857',
+  csr: '#c2410c',
+  sustainability: '#0f766e',
+  'field-stories': '#6d28d9',
+  research: '#4338ca',
+  'case-studies': '#0369a1',
+};
+
+/** Tint a category chip with its original hue and accessible foreground. */
 export const getCategoryStyle = (categoryName?: string): CSSProperties => {
   const match = CATEGORIES.find((c) => c.name === categoryName);
   const color = match?.color || "#6B7280";
-  return { backgroundColor: `${color}14`, color, borderColor: `${color}33` };
+  return { backgroundColor: `${color}14`, color: match ? CATEGORY_TEXT_COLORS[match.id] || '#4b5563' : '#4b5563', borderColor: `${color}33` };
 };
 
 const AVATAR_COLORS = [
-  "bg-red-500", "bg-orange-500", "bg-amber-500", "bg-yellow-500",
-  "bg-lime-500", "bg-green-500", "bg-emerald-500", "bg-teal-500",
-  "bg-cyan-500", "bg-sky-500", "bg-blue-500", "bg-indigo-500",
-  "bg-violet-500", "bg-purple-500", "bg-fuchsia-500", "bg-pink-500", "bg-rose-500",
+  "bg-red-700", "bg-orange-700", "bg-amber-700", "bg-yellow-700",
+  "bg-lime-700", "bg-green-700", "bg-emerald-700", "bg-teal-700",
+  "bg-cyan-700", "bg-sky-700", "bg-blue-700", "bg-indigo-700",
+  "bg-violet-700", "bg-purple-700", "bg-fuchsia-700", "bg-pink-700", "bg-rose-700",
 ];
 
 export const getAvatarColor = (name: string): string => {

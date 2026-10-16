@@ -17,11 +17,7 @@ export const programs: Program[] = [
       'Running community health awareness and preventive screening drives for maternal health and chronic illnesses.',
       'Establishing specialized palliative and geriatric support centers for senior citizens in underserved regions.'
     ],
-    impact: [
-      { metric: 'Active Field Clinics', value: '50+' },
-      { metric: 'Health Check-ups Conducted', value: '200K+' },
-      { metric: 'Districts Reached', value: '35+' }
-    ]
+    impact: []
   },
   {
     id: '2',
@@ -39,11 +35,7 @@ export const programs: Program[] = [
       'Organizing vocational bridge courses and foundational literacy training in remote rural villages.',
       'Publishing field studies and policy briefs on sustainable community development and public health trends.'
     ],
-    impact: [
-      { metric: 'Tuition Grants Awarded', value: '5,200+' },
-      { metric: 'Rural Learning Hubs', value: '32' },
-      { metric: 'Field Studies Published', value: '40+' }
-    ]
+    impact: []
   },
   {
     id: '3',
@@ -61,11 +53,7 @@ export const programs: Program[] = [
       'Mentoring local cooperatives on quality control, inventory management, and market linkage.',
       'Executing community empowerment programs aimed at financial literacy and household financial security.'
     ],
-    impact: [
-      { metric: 'Micro-Enterprises Launched', value: '2,400+' },
-      { metric: 'Active SHGs Formed', value: '480+' },
-      { metric: 'Artisans Supported', value: '11,000+' }
-    ]
+    impact: []
   },
   {
     id: '4',
@@ -83,11 +71,7 @@ export const programs: Program[] = [
       'Conducting structured third-party social impact assessments and compliance audits for corporate oversight.',
       'Enabling employee volunteering and direct community engagement opportunities for partner organizations.'
     ],
-    impact: [
-      { metric: 'Corporate Partners', value: '85+' },
-      { metric: 'CSR Projects Delivered', value: '210+' },
-      { metric: 'Compliance Rate', value: '100%' }
-    ]
+    impact: []
   },
   {
     id: '5',
@@ -105,11 +89,7 @@ export const programs: Program[] = [
       'Supporting grassroots community trusts and partner institutions with monitored project execution grants.',
       'Tracking repayment and fund utilization through rigorous field audits and transparent beneficiary records.'
     ],
-    impact: [
-      { metric: 'Assistance Disbursed', value: '₹42Cr+' },
-      { metric: 'Direct Beneficiaries', value: '14,500+' },
-      { metric: 'Repayment & Revolving Rate', value: '98%' }
-    ]
+    impact: []
   }
 ];
 
@@ -118,54 +98,77 @@ export const teamMembers: TeamMember[] = [
     name: 'Rajesh Kumar',
     role: 'Managing Director & Founder',
     bio: 'Oversees field operations, institutional governance, and statutory compliance across all five program pillars.',
-    initials: 'RK'
+    initials: 'RK',
+    image: '/team/director-cutout.png',
+    imageIsPlaceholder: true,
+    linkedInUrl: 'https://www.linkedin.com/',
   },
   {
     name: 'Dr. Priya Sharma',
     role: 'Director of Health Programs',
     bio: 'Public health physician coordinating mobile diagnostic clinics and secondary hospital referral networks.',
-    initials: 'PS'
+    initials: 'PS',
+    image: '/team/health-cutout.png',
+    imageIsPlaceholder: true,
+    linkedInUrl: 'https://www.linkedin.com/',
   },
   {
     name: 'Ankit Verma',
     role: 'Head of Applied Research & Education',
     bio: 'Leads curriculum design for rural learning hubs and manages empirical social impact research.',
-    initials: 'AV'
+    initials: 'AV',
+    image: '/team/research-cutout.png',
+    imageIsPlaceholder: true,
+    linkedInUrl: 'https://www.linkedin.com/',
   },
   {
     name: 'Meera Patel',
     role: 'Director of Livelihoods & SHGs',
     bio: 'Specializes in rural cooperative federation and market linkage for women micro-entrepreneurs.',
-    initials: 'MP'
+    initials: 'MP',
+    image: '/team/livelihoods-cutout.png',
+    imageIsPlaceholder: true,
+    linkedInUrl: 'https://www.linkedin.com/',
+  },
+  // Temporary sample members for the expanded team carousel.
+  {
+    name: 'Aarav Singh',
+    role: 'Community Programs Manager',
+    bio: 'Coordinates local field teams and community partnerships to bring essential services closer to families.',
+    initials: 'AS',
+    image: '/team/community-cutout.png',
+    imageIsPlaceholder: true,
+    linkedInUrl: 'https://www.linkedin.com/',
+  },
+  {
+    name: 'Neha Joshi',
+    role: 'Partnerships Lead',
+    bio: 'Connects institutional partners and supporters with programs that create lasting community impact.',
+    initials: 'NJ',
+    image: '/team/partnerships-cutout.png',
+    imageIsPlaceholder: true,
+    linkedInUrl: 'https://www.linkedin.com/',
+  },
+  {
+    name: 'Vikram Rao',
+    role: 'Finance & Operations Lead',
+    bio: 'Supports transparent financial planning and dependable day-to-day operations across our initiatives.',
+    initials: 'VR',
+    image: '/team/operations-cutout.png',
+    imageIsPlaceholder: true,
+    linkedInUrl: 'https://www.linkedin.com/',
+  },
+  {
+    name: 'Kavita Nair',
+    role: 'Volunteer Coordinator',
+    bio: 'Helps volunteers turn their time and skills into meaningful support for the communities we serve.',
+    initials: 'KN',
+    image: '/team/volunteers-cutout.png',
+    imageIsPlaceholder: true,
+    linkedInUrl: 'https://www.linkedin.com/',
   }
 ];
 
-export const testimonials: Testimonial[] = [
-  {
-    quote: 'When my husband required urgent diagnostic screening, the mobile health unit in our block provided immediate testing and arranged his referral to the district civil hospital without any cost.',
-    author: 'Sunita Devi',
-    role: 'Beneficiary, Dausa District (Rajasthan)'
-  },
-  {
-    quote: 'The annual tuition grant allowed me to complete my diploma in mechanical engineering when my family could no longer afford college fees. Today I work as an assistant plant technician.',
-    author: 'Vikram Singh',
-    role: 'Tuition Grant Recipient (2023)'
-  },
-  {
-    quote: 'Our self-help group received sewing machines and accounting mentorship through Ashamei. We now fulfill bulk uniform stitching orders for local government schools.',
-    author: 'Fatima Begum',
-    role: 'SHG President, Barabanki (Uttar Pradesh)'
-  },
-  {
-    quote: 'Our corporate CSR review committee requires rigorous project documentation and third-party utilization certificates. Ashamei’s compliance and on-ground execution have been consistently reliable.',
-    author: 'Amit Mehta',
-    role: 'VP Corporate Affairs & CSR Partner'
-  }
-];
+export const testimonials: Testimonial[] = [];
 
-export const impactStats = [
-  { icon: '01', value: '200K+', label: 'Patient Screenings' },
-  { icon: '02', value: '35+', label: 'Districts Reached' },
-  { icon: '03', value: '480+', label: 'Active SHGs Formed' },
-  { icon: '04', value: '100%', label: 'Section 8 Audited' }
-];
+export const impactStats: { icon: string; value: string; label: string }[] = [];

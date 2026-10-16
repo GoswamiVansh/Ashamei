@@ -58,6 +58,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
       onClick={onClick}
       disabled={disabled}
       title={title}
+      aria-label={title}
       className={`p-1.5 sm:p-2 rounded-lg flex items-center justify-center transition-all ${
         isActive
           ? "bg-gray-200 text-gray-900 shadow-sm"
@@ -71,7 +72,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
   const Divider = () => <div className="w-px h-6 bg-gray-300 mx-1 sm:mx-2" />;
 
   return (
-    <div className="border border-gray-200 bg-gray-50 rounded-t-xl p-2 flex flex-wrap items-center gap-1 sm:gap-2 sticky top-0 z-10 shadow-sm">
+    <div role="group" aria-label="Article formatting" className="border border-gray-200 bg-gray-50 rounded-t-xl p-2 flex flex-wrap items-center gap-1 sm:gap-2 sticky top-0 z-10 shadow-sm">
       <Button
         onClick={() => editor.chain().focus().toggleBold().run()}
         isActive={editor.isActive("bold")}
@@ -194,6 +195,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
           <div className="absolute top-full left-0 mt-2 bg-white border border-gray-200 rounded-lg shadow-lg p-2 flex gap-2 w-64 z-50">
             <input
               type="url"
+              aria-label="Link URL"
               value={linkUrl}
               onChange={(e) => setLinkUrl(e.target.value)}
               placeholder="https://..."
@@ -226,6 +228,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
         value={editor.getAttributes("textStyle").color || "#000000"}
         className="w-6 h-6 sm:w-8 sm:h-8 p-0 border-0 rounded cursor-pointer"
         title="Text Color"
+        aria-label="Text color"
       />
 
       <Divider />
@@ -253,6 +256,8 @@ const BlogEditor = ({ content, onChange }: BlogEditorProps) => {
     extensions: [
       StarterKit.configure({
         codeBlock: false,
+        link: false,
+        underline: false,
       }),
       Underline,
       TextStyle,
@@ -274,7 +279,7 @@ const BlogEditor = ({ content, onChange }: BlogEditorProps) => {
       CodeBlockLowlight.configure({
         lowlight,
         HTMLAttributes: {
-          class: "bg-gray-900 text-gray-100 rounded-lg p-4 font-mono text-sm overflow-x-auto my-4 shadow-inner",
+          class: "bg-gray-900 text-gray-100 rounded-lg p-4 font-sans text-sm overflow-x-auto my-4 shadow-inner",
         },
       }),
       Placeholder.configure({
@@ -289,6 +294,10 @@ const BlogEditor = ({ content, onChange }: BlogEditorProps) => {
     },
     editorProps: {
       attributes: {
+        role: 'textbox',
+        'aria-label': 'Article content',
+        'aria-multiline': 'true',
+        'aria-required': 'true',
         class:
           "prose prose-sm sm:prose lg:prose-lg xl:prose-xl max-w-none focus:outline-none min-h-[400px] sm:min-h-[500px] px-4 py-6 font-sans text-gray-800 leading-relaxed",
       },
@@ -313,8 +322,8 @@ const BlogEditor = ({ content, onChange }: BlogEditorProps) => {
         .ProseMirror li { margin-bottom: 0.5em; }
         .ProseMirror blockquote { border-left: 4px solid #f97316; padding-left: 1rem; color: #4b5563; font-style: italic; margin-left: 0; margin-right: 0; background: #fff7ed; padding-top: 0.5rem; padding-bottom: 0.5rem; border-radius: 0 0.5rem 0.5rem 0; }
         .ProseMirror img { max-width: 100%; height: auto; border-radius: 0.75rem; margin-top: 2em; margin-bottom: 2em; }
-        .ProseMirror pre { background-color: #111827; color: #f3f4f6; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; font-family: monospace; font-size: 0.875rem; line-height: 1.5; margin-top: 1.5em; margin-bottom: 1.5em; }
-        .ProseMirror code { font-family: monospace; font-size: 0.9em; background-color: #f3f4f6; padding: 0.2em 0.4em; border-radius: 0.25rem; color: #ef4444; }
+        .ProseMirror pre { background-color: #111827; color: #f3f4f6; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; font-family: var(--font-sans); font-size: 0.875rem; line-height: 1.5; margin-top: 1.5em; margin-bottom: 1.5em; }
+        .ProseMirror code { font-family: var(--font-sans); font-size: 0.9em; background-color: #f3f4f6; padding: 0.2em 0.4em; border-radius: 0.25rem; color: #ef4444; }
         .ProseMirror pre code { background-color: transparent; padding: 0; color: inherit; }
         .ProseMirror a { color: #f97316; text-decoration: underline; font-weight: 500; }
         .ProseMirror a:hover { color: #c2410c; }

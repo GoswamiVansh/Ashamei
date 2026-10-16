@@ -20,11 +20,7 @@ const programsData = [
       'Organizing seminars, conferences, workshops, and knowledge-sharing forums to promote advancements and best practices in healthcare.',
       'Establishing and managing specialized care centers for the elderly, children, persons with disabilities, and other vulnerable groups.'
     ],
-    impact: [
-      { metric: 'Healthcare Facilities', value: '50+' },
-      { metric: 'Medical Camps', value: '200+' },
-      { metric: 'Lives Impacted', value: '100K+' }
-    ]
+    impact: []
   },
   {
     id: '2',
@@ -43,11 +39,7 @@ const programsData = [
       'Organizing conferences, workshops, symposiums, and publishing research papers, reports, policy briefs, and educational materials.',
       'Conducting policy research and advocacy initiatives to promote sustainable development and social welfare.'
     ],
-    impact: [
-      { metric: 'Scholarships Awarded', value: '5K+' },
-      { metric: 'Research Projects', value: '75+' },
-      { metric: 'Learning Centers', value: '30+' }
-    ]
+    impact: []
   },
   {
     id: '3',
@@ -63,11 +55,7 @@ const programsData = [
       'Supporting rural and semi-urban enterprises through mentoring, capacity building, and access to resources.',
       'Implementing poverty alleviation, economic empowerment, and inclusive growth programs.'
     ],
-    impact: [
-      { metric: 'Entrepreneurs Supported', value: '2K+' },
-      { metric: 'SHGs Formed', value: '500+' },
-      { metric: 'Livelihoods Created', value: '10K+' }
-    ]
+    impact: []
   },
   {
     id: '4',
@@ -83,11 +71,7 @@ const programsData = [
       'Maintaining separate records, project-wise accounts, utilization certificates, and impact assessment reports, wherever applicable, in compliance with CSR laws.',
       'Ensuring full compliance with reporting, disclosure, and audit requirements prescribed under applicable CSR regulations.'
     ],
-    impact: [
-      { metric: 'CSR Partners', value: '100+' },
-      { metric: 'Projects Delivered', value: '250+' },
-      { metric: 'Communities Reached', value: '500+' }
-    ]
+    impact: []
   },
   {
     id: '5',
@@ -104,11 +88,7 @@ const programsData = [
       'Livelihood and entrepreneurship support initiatives.',
       'Providing advances or funding support for program execution to implementing partners, NGOs, trusts, institutions, and CSR project partners, subject to appropriate agreements, utilization tracking, and reporting.'
     ],
-    impact: [
-      { metric: 'Loans Disbursed', value: '₹50Cr+' },
-      { metric: 'Beneficiaries', value: '15K+' },
-      { metric: 'SHGs Supported', value: '300+' }
-    ]
+    impact: []
   }
 ];
 

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, Calendar, Clock } from "lucide-react";
 import type { BlogPost } from "./types";
+import ResponsiveImage from '../ResponsiveImage';
 import {
   getCategoryStyle,
   formatBlogDate,
@@ -24,13 +25,17 @@ const FeaturedStory = ({ post }: FeaturedStoryProps) => {
     <article className="group bg-white rounded-2xl border border-gray-200/80 shadow-sm hover:shadow-xl transition-shadow duration-300 overflow-hidden">
       <div className="flex flex-col md:flex-row">
         <div className="relative overflow-hidden bg-gray-100 aspect-[16/10] md:aspect-auto md:w-[42%] md:flex-shrink-0 md:min-h-[19rem]">
-          <img
+          <ResponsiveImage
             src={getPostImage(post)}
             alt={post.title}
+            loading="lazy"
+            sizes="(min-width: 1024px) 420px, (min-width: 768px) 40vw, 90vw"
+            width={800}
+            height={500}
             className="absolute inset-0 w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700 ease-out"
             onError={(e) => { (e.target as HTMLImageElement).src = FALLBACK_POST_IMAGE; }}
           />
-          <span className="absolute top-4 left-4 px-3 py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-widest text-white bg-orange-500 shadow-lg">
+          <span className="absolute top-4 left-4 px-3 py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-widest text-[#042F2E] bg-orange-400 shadow-lg">
             Featured Story
           </span>
         </div>
@@ -40,13 +45,13 @@ const FeaturedStory = ({ post }: FeaturedStoryProps) => {
             <span className="px-2.5 py-1 rounded-md text-[11px] font-bold border" style={getCategoryStyle(post.category)}>
               {post.category || "General"}
             </span>
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-400">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-600">
               <Clock size={13} className="flex-shrink-0" />
               {getReadTime(post)} min read
             </span>
           </div>
 
-          <h2 className="text-xl sm:text-2xl lg:text-3xl font-black text-[#042F2E] leading-tight mt-4 line-clamp-3 group-hover:text-orange-600 transition-colors">
+          <h2 className="text-xl sm:text-2xl lg:text-3xl font-black text-[#042F2E] leading-tight mt-4 line-clamp-3 group-hover:text-orange-700 transition-colors">
             <Link to={href}>{post.title}</Link>
           </h2>
 
@@ -60,7 +65,7 @@ const FeaturedStory = ({ post }: FeaturedStoryProps) => {
                 className={`w-9 h-9 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center text-xs font-bold text-white ${getAvatarColor(authorName)}`}
               >
                 {post.author?.picture ? (
-                  <img src={post.author.picture} alt={authorName} className="w-full h-full object-cover" />
+                  <ResponsiveImage src={post.author.picture} alt={authorName} width={36} height={36} sizes="36px" className="w-full h-full object-cover" />
                 ) : (
                   authorName[0].toUpperCase()
                 )}
@@ -78,7 +83,7 @@ const FeaturedStory = ({ post }: FeaturedStoryProps) => {
 
             <Link
               to={href}
-              className="ml-auto inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-orange-500 text-white text-sm font-bold shadow-sm hover:bg-orange-600 transition-colors whitespace-nowrap"
+              className="ml-auto inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-orange-400 text-[#042F2E] text-sm font-bold shadow-sm hover:bg-orange-300 transition-colors whitespace-nowrap"
             >
               Read Story
               <ArrowRight size={16} className="flex-shrink-0" />

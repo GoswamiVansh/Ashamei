@@ -1,10 +1,13 @@
-import { useState, type FormEvent } from 'react';
+import { useState, useEffect, useRef, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import ScrollReveal from '../components/ScrollReveal';
 import { api } from '../utils/api';
+import { useUser } from '../context/userContext';
 import type { ApiResponse } from '../types';
 import { programs } from '../utils/data';
 
 const Donate = () => {
+  const { user } = useUser();
   const amounts = [500, 1000, 2500, 5000, 10000, 25000];
   const frequencies = [
     { key: 'one-time', label: 'One-Time' },
@@ -25,6 +28,20 @@ const Donate = () => {
   });
   const [status, setStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [loading, setLoading] = useState(false);
+  const inFlight = useRef(false);
+
+  // Auto-fill form with user data when logged in
+  useEffect(() => {
+    if (user && !formData.email) {
+      const nameParts = (user.fullname || '').split(' ');
+      setFormData(prev => ({
+        ...prev,
+        firstName: prev.firstName || nameParts[0] || '',
+        lastName: prev.lastName || nameParts.slice(1).join(' ') || '',
+        email: prev.email || user.email || '',
+      }));
+    }
+  }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const finalAmount = customAmount ? Number(customAmount) : selectedAmount;
 
@@ -39,6 +56,12 @@ const Donate = () => {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (inFlight.current) return;
+    if (!Number.isFinite(finalAmount) || finalAmount < 1) {
+      setStatus({ type: 'error', message: 'Enter a contribution amount of at least ₹1.' });
+      return;
+    }
+    inFlight.current = true;
     setLoading(true);
     setStatus(null);
 
@@ -58,6 +81,7 @@ const Donate = () => {
     } catch {
       setStatus({ type: 'error', message: 'Failed to process donation. Please try again.' });
     } finally {
+      inFlight.current = false;
       setLoading(false);
     }
   };
@@ -85,22 +109,23 @@ const Donate = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           {/* Left Column: Interactive Donation Card */}
           <ScrollReveal className="lg:col-span-7">
-            <form onSubmit={handleSubmit} className="bg-white rounded-3xl shadow-2xl border border-gray-100 p-8 sm:p-12 space-y-8">
+            <form onSubmit={handleSubmit} aria-busy={loading} aria-labelledby="donation-heading" className="bg-white rounded-3xl shadow-2xl border border-gray-100 p-5 sm:p-12 space-y-8">
               <div>
-                <h3 className="text-2xl sm:text-3xl font-black text-[#042F2E]">Select Contribution</h3>
+                <h2 id="donation-heading" className="text-2xl sm:text-3xl font-black text-[#042F2E]">Select Contribution</h2>
                 <p className="text-sm text-gray-500 mt-1">Choose donation frequency and amount.</p>
               </div>
 
               {/* Frequency Tabs */}
-              <div className="grid grid-cols-3 gap-2 p-1.5 bg-gray-100 rounded-2xl">
+              <div role="group" aria-label="Donation frequency" className="grid grid-cols-3 gap-2 p-1.5 bg-gray-100 rounded-2xl">
                 {frequencies.map((f) => (
                   <button
                     key={f.key}
                     type="button"
+                    aria-pressed={frequency === f.key}
                     onClick={() => setFrequency(f.key)}
                     className={`py-3 rounded-xl text-sm font-bold transition-all ${
                       frequency === f.key
-                        ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-md'
+                        ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-[#042F2E] shadow-md'
                         : 'text-gray-600 hover:text-gray-900'
                     }`}
                   >
@@ -110,15 +135,16 @@ const Donate = () => {
               </div>
 
               {/* Amount Selection Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div role="group" aria-label="Contribution amount" className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {amounts.map((amt) => (
                   <button
                     key={amt}
                     type="button"
+                    aria-pressed={selectedAmount === amt && !customAmount}
                     onClick={() => { setSelectedAmount(amt); setCustomAmount(''); }}
                     className={`py-4 px-4 rounded-2xl border font-black text-lg sm:text-xl transition-all ${
                       selectedAmount === amt && !customAmount
-                        ? 'bg-orange-50 border-orange-500 text-orange-600 shadow-md transform scale-[1.02]'
+                        ? 'bg-orange-50 border-orange-500 text-orange-700 shadow-md transform scale-[1.02]'
                         : 'bg-white border-gray-200 text-gray-800 hover:border-orange-300'
                     }`}
                   >
@@ -141,7 +167,7 @@ const Donate = () => {
                     min="1"
                     value={customAmount}
                     onChange={(e) => setCustomAmount(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl text-base font-bold focus:outline-none focus:bg-white focus:border-orange-500 transition-all"
+                    className="w-full pl-10 pr-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl text-base font-bold focus:bg-white focus:border-orange-500 transition-all"
                   />
                 </div>
               </div>
@@ -152,7 +178,7 @@ const Donate = () => {
                   ✨
                 </div>
                 <div>
-                  <h5 className="text-xs font-bold uppercase tracking-widest text-orange-300">Your Direct Impact</h5>
+                  <h3 className="text-xs font-bold uppercase tracking-widest text-orange-300">Your Direct Impact</h3>
                   <p className="text-sm sm:text-base font-medium text-teal-100 mt-0.5">
                     {getImpactMessage(finalAmount)}
                   </p>
@@ -160,23 +186,23 @@ const Donate = () => {
               </div>
 
               <div className="border-t border-gray-100 pt-6 space-y-6">
-                <h4 className="text-lg font-bold text-[#042F2E]">Donor Information</h4>
+                <h3 className="text-lg font-bold text-[#042F2E]">Donor Information</h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div className="space-y-1.5">
                     <label htmlFor="don-fn" className="text-xs font-bold uppercase tracking-wider text-gray-700">First Name *</label>
                     <input
-                      type="text" id="don-fn" required placeholder="First name"
+                      type="text" id="don-fn" name="given-name" autoComplete="given-name" required placeholder="First name"
                       value={formData.firstName} onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:bg-white focus:border-orange-500"
+                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-base sm:text-sm focus:bg-white focus:border-orange-500"
                     />
                   </div>
                   <div className="space-y-1.5">
                     <label htmlFor="don-ln" className="text-xs font-bold uppercase tracking-wider text-gray-700">Last Name *</label>
                     <input
-                      type="text" id="don-ln" required placeholder="Last name"
+                      type="text" id="don-ln" name="family-name" autoComplete="family-name" required placeholder="Last name"
                       value={formData.lastName} onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:bg-white focus:border-orange-500"
+                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-base sm:text-sm focus:bg-white focus:border-orange-500"
                     />
                   </div>
                 </div>
@@ -185,17 +211,17 @@ const Donate = () => {
                   <div className="space-y-1.5">
                     <label htmlFor="don-email" className="text-xs font-bold uppercase tracking-wider text-gray-700">Email Address *</label>
                     <input
-                      type="email" id="don-email" required placeholder="donor@example.com"
+                      type="email" id="don-email" name="email" autoComplete="email" required placeholder="donor@example.com"
                       value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:bg-white focus:border-orange-500"
+                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-base sm:text-sm focus:bg-white focus:border-orange-500"
                     />
                   </div>
                   <div className="space-y-1.5">
                     <label htmlFor="don-phone" className="text-xs font-bold uppercase tracking-wider text-gray-700">Phone Number (Optional)</label>
                     <input
-                      type="tel" id="don-phone" placeholder="+91 XXXXX XXXXX"
+                      type="tel" id="don-phone" name="tel" autoComplete="tel" placeholder="+91 XXXXX XXXXX"
                       value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:bg-white focus:border-orange-500"
+                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-base sm:text-sm focus:bg-white focus:border-orange-500"
                     />
                   </div>
                 </div>
@@ -205,7 +231,7 @@ const Donate = () => {
                   <select
                     id="don-prog"
                     value={formData.program} onChange={(e) => setFormData({ ...formData, program: e.target.value })}
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:bg-white focus:border-orange-500"
+                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-base sm:text-sm focus:bg-white focus:border-orange-500"
                   >
                     <option value="">General Fund — Where Most Needed</option>
                     {programs.map((p) => (
@@ -219,7 +245,7 @@ const Donate = () => {
                   <textarea
                     id="don-msg" rows={2} placeholder="Leave an inspiring note..."
                     value={formData.message} onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:bg-white focus:border-orange-500 resize-none"
+                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-base sm:text-sm focus:bg-white focus:border-orange-500 resize-none"
                   />
                 </div>
               </div>
@@ -227,7 +253,7 @@ const Donate = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-black py-4 rounded-xl shadow-xl shadow-orange-500/30 transition-all text-base sm:text-lg uppercase tracking-wider disabled:opacity-50"
+                className="w-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-[#042F2E] font-black py-4 rounded-xl shadow-xl shadow-orange-500/30 transition-all text-base sm:text-lg uppercase tracking-wider disabled:opacity-50"
               >
                 {loading
                   ? '⏳ Processing...'
@@ -236,11 +262,17 @@ const Donate = () => {
 
               {status && (
                 <div
+                  role={status.type === 'error' ? 'alert' : 'status'}
                   className={`p-4 rounded-xl text-sm font-medium ${
                     status.type === 'success' ? 'bg-teal-50 text-teal-900 border border-teal-200' : 'bg-red-50 text-red-900 border border-red-200'
                   }`}
                 >
                   {status.message}
+                  {status.type === 'success' && user && (
+                    <Link to="/my-donations" className="block mt-2 text-orange-700 font-bold hover:text-orange-700 underline underline-offset-2">
+                      View your donation history →
+                    </Link>
+                  )}
                 </div>
               )}
             </form>
@@ -250,7 +282,7 @@ const Donate = () => {
           <div className="lg:col-span-5 space-y-8">
             <ScrollReveal delay={1}>
               <div className="bg-gradient-to-b from-white to-orange-50/40 border border-orange-100 rounded-3xl p-8 shadow-lg space-y-6">
-                <h3 className="text-2xl font-black text-[#042F2E]">Why Donate to Ashamei?</h3>
+                <h2 className="text-2xl font-black text-[#042F2E]">Why Donate to Ashamei?</h2>
                 <div className="space-y-4">
                   {[
                     '100% Tax Exemption under Section 80G',
@@ -272,9 +304,9 @@ const Donate = () => {
 
             <ScrollReveal delay={2}>
               <div className="bg-[#042F2E] text-white rounded-3xl p-8 shadow-xl space-y-4">
-                <h4 className="text-lg font-bold text-orange-400 uppercase tracking-wider">
+                <h2 className="text-lg font-bold text-orange-400 uppercase tracking-wider">
                   Verified & Secure
-                </h4>
+                </h2>
                 <div className="grid grid-cols-2 gap-3 pt-2">
                   <div className="p-3 bg-white/10 rounded-xl text-center text-xs font-semibold">🔒 256-bit SSL</div>
                   <div className="p-3 bg-white/10 rounded-xl text-center text-xs font-semibold">✅ 80G Compliant</div>
@@ -286,10 +318,10 @@ const Donate = () => {
 
             <ScrollReveal delay={3}>
               <div className="bg-white rounded-3xl border border-gray-100 p-8 shadow-md space-y-2">
-                <h4 className="text-lg font-bold text-[#042F2E]">Need Assistance?</h4>
+                <h2 className="text-lg font-bold text-[#042F2E]">Need Assistance?</h2>
                 <p className="text-sm text-gray-600">
                   For wire transfers, CSR checks, or receipt queries, contact our finance desk at{' '}
-                  <span className="text-orange-600 font-bold">donate@ashamei.org</span> or call{' '}
+                  <span className="text-orange-700 font-bold">donate@ashamei.org</span> or call{' '}
                   <span className="text-[#042F2E] font-bold">+91 11 XXXX XXXX</span>.
                 </p>
               </div>

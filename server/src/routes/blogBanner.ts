@@ -1,22 +1,9 @@
 import { Router, Request, Response } from 'express';
 import mongoose from 'mongoose';
-import multer from 'multer';
-import path from 'path';
-import fs from 'fs';
 import BlogBanner from '../models/BlogBanner';
 import { adminAuthMiddleware } from '../middlewares/authMiddleware';
-
-const uploadDir = path.join(__dirname, '../../uploads');
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-}
-
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, uploadDir),
-  filename: (_req, file, cb) => cb(null, `banner-${Date.now()}-${file.originalname}`),
-});
-const upload = multer({ storage });
-
+import { createUploader } from '../config/upload';
+const upload = createUploader('banner-', true);
 const router = Router();
 
 const isDbConnected = () => mongoose.connection.readyState === 1;
@@ -67,6 +54,7 @@ router.get('/', async (_req: Request, res: Response) => {
 router.put(
   '/',
   adminAuthMiddleware,
+  (_req, res, next) => { if (!isDbConnected()) return res.status(503).json({ success: false, message: 'Database unavailable' }); next(); },
   upload.fields(BANNER_FIELDS.map((name) => ({ name, maxCount: 1 }))),
   async (req: Request, res: Response) => {
     try {
@@ -87,19 +75,19 @@ router.put(
       }
 
       if (!isDbConnected()) {
-        inMemoryBanner = { ...inMemoryBanner, ...updates };
-        return res.json({ success: true, data: withDefaults(inMemoryBanner) });
+        return res.status(503).json({ success: false, message: 'Database unavailable' });
       }
 
       const banner = await BlogBanner.findOneAndUpdate(
         { key: 'blog-banner' },
         { $set: updates },
-        { new: true, upsert: true, setDefaultsOnInsert: true }
+        { new: true, upsert: true, setDefaultsOnInsert: true, runValidators: true }
       ).lean();
 
       return res.json({ success: true, data: withDefaults(banner as any) });
     } catch (error: any) {
-      return res.status(500).json({ success: false, message: error.message });
+      if (error.name === 'ValidationError') return res.status(400).json({ success: false, message: 'Please provide valid image URLs.' });
+      return res.status(500).json({ success: false, message: 'Could not save banner' });
     }
   }
 );
@@ -109,7 +97,7 @@ router.put(
 /* -------------------------------------------------------------------------- */
 router.delete('/', adminAuthMiddleware, async (_req: Request, res: Response) => {
   try {
-    inMemoryBanner = { ...DEFAULT_BANNER };
+    if (!isDbConnected()) return res.status(503).json({ success: false, message: 'Database unavailable' });
     if (isDbConnected()) {
       await BlogBanner.findOneAndUpdate(
         { key: 'blog-banner' },
@@ -119,7 +107,7 @@ router.delete('/', adminAuthMiddleware, async (_req: Request, res: Response) => 
     }
     return res.json({ success: true, data: { ...DEFAULT_BANNER } });
   } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
+    return res.status(500).json({ success: false, message: 'Could not save banner' });
   }
 });
 

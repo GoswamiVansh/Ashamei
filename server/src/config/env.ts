@@ -1,5 +1,6 @@
 import dotenv from 'dotenv';
 import path from 'path';
+import { readSmtpConfig } from './smtp';
 
 dotenv.config({ path: path.join(__dirname, '../../.env') });
 
@@ -12,7 +13,12 @@ const isProduction = process.env.NODE_ENV === 'production';
  */
 const requireSecret = (name: string, devFallback: string): string => {
   const value = process.env[name];
-  if (value && value.trim()) return value.trim();
+  if (value && value.trim()) {
+    if (isProduction && (value.trim().length < 32 || /replace_this|dev_only|changeme/i.test(value))) {
+      throw new Error(`[config] ${name} must be a unique random secret of at least 32 characters.`);
+    }
+    return value.trim();
+  }
 
   if (isProduction) {
     throw new Error(
@@ -40,10 +46,25 @@ const parseList = (raw?: string): string[] =>
     .map((entry) => entry.trim().replace(/\/$/, ''))
     .filter(Boolean);
 
+const tokenMs = (raw: string): number => {
+  const match = /^(\d+)(s|m|h|d)$/.exec(raw);
+  if (!match || Number(match[1]) < 1) throw new Error('[config] Token lifetimes must use positive seconds, minutes, hours or days (e.g. 15m).');
+  return Number(match[1]) * ({ s: 1000, m: 60000, h: 3600000, d: 86400000 }[match[2]]!);
+};
+const cookieSameSite = process.env.COOKIE_SAME_SITE || 'lax';
+if (!['lax', 'strict', 'none'].includes(cookieSameSite)) throw new Error('[config] Invalid COOKIE_SAME_SITE');
+
 export const env = {
   isProduction,
   nodeEnv: process.env.NODE_ENV || 'development',
-  port: Number(process.env.PORT) || 5000,
+
+  /**
+   * `API_PORT` wins over `PORT` so a launcher that injects `PORT` for the
+   * frontend (Vite dev servers, IDE run configs) cannot drag the API onto the
+   * same socket. Hosting platforms that inject only `PORT` still work, because
+   * `API_PORT` is unset there.
+   */
+  port: Number(process.env.API_PORT || process.env.PORT) || 5000,
 
   mongoUri: requireValue('MONGODB_URI', 'mongodb://127.0.0.1:27017/ashamei'),
 
@@ -52,12 +73,20 @@ export const env = {
 
   accessTokenTtl: process.env.ACCESS_TOKEN_TTL || '15m',
   refreshTokenTtl: process.env.REFRESH_TOKEN_TTL || '7d',
+  accessTokenMs: tokenMs(process.env.ACCESS_TOKEN_TTL || '15m'),
+  refreshTokenMs: tokenMs(process.env.REFRESH_TOKEN_TTL || '7d'),
+  cookieSameSite: cookieSameSite as 'lax' | 'strict' | 'none',
+  trustProxy: Number(process.env.TRUST_PROXY_HOPS || 0),
 
   /** Comma-separated list of browser origins allowed to send credentialed requests. */
   corsOrigins: parseList(process.env.CORS_ORIGINS),
 
   /** Public origin of this API, used to build absolute upload URLs. */
   publicUrl: (process.env.PUBLIC_URL || '').replace(/\/$/, ''),
+
+  /** Trusted frontend origin for password reset links; never derived from a request. */
+  appUrl: (process.env.APP_URL || '').trim().replace(/\/$/, ''),
+  smtp: readSmtpConfig(process.env),
 
   /** Where multer writes uploads. Point at a mounted disk in production. */
   uploadDir: process.env.UPLOAD_DIR || path.join(__dirname, '../../uploads'),
@@ -80,4 +109,7 @@ export const env = {
   },
 };
 
+if (isProduction && env.jwtAccessSecret === env.jwtRefreshSecret) throw new Error('[config] Access and refresh secrets must differ.');
+if (!Number.isInteger(env.trustProxy) || env.trustProxy < 0) throw new Error('[config] Invalid TRUST_PROXY_HOPS');
+if (!Number.isFinite(env.maxUploadBytes) || env.maxUploadBytes <= 0) throw new Error('[config] Invalid MAX_UPLOAD_MB');
 export default env;

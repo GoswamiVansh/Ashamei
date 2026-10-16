@@ -1,0 +1,69 @@
+.pillar-detail { --pillar-green: #042f2e; --pillar-orange: #b8510b; color: var(--pillar-green); background: #fffefa; }
+.pillar-detail-container { width: min(1320px, calc(100% - 96px)); margin-inline: auto; }
+.pillar-hero { position: relative; isolation: isolate; min-height: 490px; display: flex; align-items: center; padding: 140px 0 80px; background: var(--pillar-green); }
+.pillar-hero-image { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 72% center; }
+.pillar-hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #042f2ef5 0%, #042f2ee8 27%, #042f2eaa 44%, #042f2e22 65%, transparent 90%), linear-gradient(180deg, #042f2e55, transparent 35%, #042f2e33); }
+.pillar-hero-copy { max-width: 620px; }
+.pillar-hero-category { display: inline-block; max-width: 100%; margin: 0 0 20px; padding: 7px 16px; border-radius: 100px; background: #ff9418; color: #042f2e; font-size: 10px; font-weight: 800; line-height: 1.5; letter-spacing: .13em; text-transform: uppercase; }
+.pillar-hero h1 { margin: 0; color: white; font-size: clamp(36px, 3.8vw, 60px); font-weight: 750; line-height: 1.08; letter-spacing: -.045em; text-wrap: balance; }
+.pillar-hero-description { max-width: 500px; margin: 20px 0 0; color: #f2f7f4; font-size: clamp(15px, 1.2vw, 18px); line-height: 1.7; }
+.pillar-hero-rule { display: block; width: 48px; height: 3px; margin-top: 26px; background: #ff9418; }
+.pillar-back-row { position: relative; z-index: 2; margin-top: -22px; }
+.pillar-back-link { display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 12px 20px; border: 1px solid #e4e9e3; border-radius: 8px; background: #fffefa; color: var(--pillar-green); font-size: 12px; font-weight: 600; box-shadow: 0 4px 16px #042f2e08; }
+.pillar-back-link:hover { color: var(--pillar-orange); }
+.pillar-approach { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 4vw, 64px); margin-block: 76px 32px; }
+.pillar-approach-intro { min-width: 0; }
+.pillar-approach-eyebrow { display: flex; align-items: center; gap: 18px; margin: 0 0 24px; color: var(--pillar-orange); font-size: 11px; font-weight: 750; letter-spacing: .2em; text-transform: uppercase; }
+.pillar-approach-eyebrow::before { content: ''; width: 40px; height: 2px; background: #ff9418; }
+.pillar-approach h2 { margin: 0; font-size: clamp(32px, 3vw, 45px); font-weight: 700; line-height: 1.16; letter-spacing: -.045em; text-wrap: balance; }
+.pillar-approach h2 span { color: var(--pillar-orange); }
+.pillar-approach-summary { margin: 24px 0 0; color: #53655f; font-size: 16px; line-height: 1.8; }
+.pillar-feature-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; margin: 28px 0; padding: 22px 8px; border-radius: 14px; background: linear-gradient(135deg, #eef6f2, #f7f8f3); }
+.pillar-feature-list li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 0 12px; text-align: center; font-size: 13px; font-weight: 650; line-height: 1.5; }
+.pillar-feature-list li + li { border-left: 1px solid #dce7df; }
+.pillar-feature-list li::after { content: ''; width: 24px; height: 2px; margin-top: auto; background: #ff9418; }
+.pillar-feature-icon, .pillar-method-icon { display: grid; place-items: center; flex-shrink: 0; width: 58px; height: 58px; border-radius: 50%; background: #dff0e9; color: var(--pillar-green); }
+.pillar-volunteer-link { display: inline-flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 56px; max-width: 100%; padding: 15px 25px; border: 1px solid #f68a18; border-radius: 10px; background: #ff9418; color: var(--pillar-green); font-size: 14px; font-weight: 750; line-height: 1.5; box-shadow: 0 8px 22px #ff941819; transition: background-color .2s ease; }
+.pillar-volunteer-link svg { flex-shrink: 0; }
+.pillar-volunteer-link:hover { background: #ffa633; }
+.pillar-methods { position: relative; min-width: 0; border-left: 1px solid #e1e8e1; padding-left: clamp(28px, 3vw, 48px); }
+.pillar-methods h3 { position: relative; margin: 0 0 24px; font-size: clamp(21px, 1.7vw, 27px); font-weight: 700; line-height: 1.3; letter-spacing: -.03em; }
+.pillar-methods-list { position: relative; list-style: none; margin: 0; padding: 0; }
+.pillar-method { display: flex; align-items: flex-start; gap: 20px; padding: 20px 0; }
+.pillar-method:first-child { padding-top: 0; }
+.pillar-method + .pillar-method { border-top: 1px solid #e5eae4; }
+.pillar-method h4 { margin: 0 0 5px; font-size: 16px; font-weight: 750; line-height: 1.4; letter-spacing: -.02em; }
+.pillar-method p { margin: 0; color: #53655f; font-size: 14px; line-height: 1.7; }
+.pillar-approach-leaf { position: absolute; bottom: -30px; right: -25px; width: 180px; height: 240px; color: #dce2ce; opacity: .3; transform: rotate(-20deg); pointer-events: none; }
+.pillar-detail a:focus-visible { outline: 3px solid #b8510b; outline-offset: 5px; }
+@media (min-width: 1700px) { .pillar-hero { min-height: 560px; } }
+@media (max-width: 1023px) {
+  .pillar-detail-container { width: calc(100% - 48px); }
+  .pillar-hero-copy { max-width: 55%; }
+  .pillar-approach { gap: 28px; margin-top: 56px; }
+  .pillar-methods { padding-left: 28px; }
+  .pillar-method { gap: 12px; }
+  .pillar-method-icon { width: 46px; height: 46px; }
+  .pillar-feature-list li { padding-inline: 8px; font-size: 12px; }
+}
+@media (max-width: 767px) {
+  .pillar-detail-container { width: calc(100% - 40px); }
+  .pillar-hero { min-height: 0; padding: 280px 0 58px; }
+  .pillar-hero-image { height: 340px; object-position: 82% center; }
+  .pillar-hero::after { background: linear-gradient(180deg, #042f2e55 0, transparent 115px, #042f2e66 220px, #042f2e 335px); }
+  .pillar-hero-copy { max-width: 100%; }
+  .pillar-hero h1 { font-size: clamp(32px, 8vw, 46px); }
+  .pillar-hero-category { margin-bottom: 16px; font-size: 9px; }
+  .pillar-hero-description { font-size: 15px; margin-top: 16px; }
+  .pillar-hero-rule { margin-top: 20px; }
+  .pillar-approach { grid-template-columns: 1fr; gap: 44px; margin-block: 48px 16px; }
+  .pillar-approach h2 { max-width: 580px; font-size: clamp(30px, 7vw, 40px); }
+  .pillar-approach-summary { font-size: 15px; margin-top: 20px; }
+  .pillar-methods { padding: 32px 0 0; border-left: 0; border-top: 1px solid #e1e8e1; }
+  .pillar-methods h3 { font-size: 23px; }
+  .pillar-volunteer-link { width: 100%; padding: 15px 18px; }
+  .pillar-feature-icon { width: 48px; height: 48px; }
+  .pillar-method-icon { width: 50px; height: 50px; }
+  .pillar-method { gap: 16px; }
+  .pillar-approach-leaf { right: 0; }
+}
