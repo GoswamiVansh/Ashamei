@@ -149,14 +149,29 @@ test('UI-02: switching an uploaded reel to an external link clears the previous 
 });
 
 test('UI-03: resource links and all visible fields are included in the saved record', async () => {
-  const h = harness(dashboardFile, { fetch: (url, init) => init.method ? response({ data: { _id: 'new-resource', ...JSON.parse(init.body) } }) : dashboardFetch(url, init) });
+  const h = harness(dashboardFile, { fetch: (url, init) => init.method ? response({ data: { _id: 'new-resource', ...Object.fromEntries(init.body) } }) : dashboardFetch(url, init) });
   await h.settle(); h.button('Resources Content').props.onClick(); await h.settle();
   h.button('+ Add New').props.onClick(); h.render();
-  const values = { 'Resource Title': 'QA report', 'Resource Type': 'annual_report', 'Date / Year': '2026', 'Source / Outlet / Issuer': 'QA source', 'Category / Tier': 'Education', 'Summary / Description': 'QA summary', 'External URL': 'https://example.test/report', 'Document URL': '/uploads/report.pdf' };
+  const values = { 'Resource Title': 'QA report', 'Resource Type': 'annual_report', 'Date / Year': '2026', 'Source / Outlet / Issuer': 'QA source', 'Category / Tier': 'Education', 'Summary / Description': 'QA summary', 'External URL': 'https://example.test/report', 'Or Document URL': '/uploads/report.pdf' };
   for (const [name, value] of Object.entries(values)) h.change(name, value);
   await h.find(node => node.type === 'form').props.onSubmit({ preventDefault() {} });
-  const body = JSON.parse(h.calls.at(-1).body);
+  const body = Object.fromEntries(h.calls.at(-1).body);
   assert.deepEqual(body, { title: 'QA report', resourceType: 'annual_report', dateOrYear: '2026', outletOrSource: 'QA source', categoryOrTier: 'Education', summaryOrDescription: 'QA summary', externalUrl: 'https://example.test/report', fileUrl: '/uploads/report.pdf' });
+});
+
+test('UI-03b: a resource can carry an uploaded PDF and rejects other file types', async () => {
+  const h = harness(dashboardFile, { fetch: (url, init) => init.method ? response({ data: { _id: 'new-resource', title: 'QA report', resourceType: 'annual_report' } }) : dashboardFetch(url, init) });
+  await h.settle(); h.button('Resources Content').props.onClick(); await h.settle();
+  h.button('+ Add New').props.onClick(); h.render();
+  h.change('Resource Title', 'QA report');
+  h.label('Upload PDF File').props.onChange({ target: { files: [new File(['not a pdf'], 'notes.txt', { type: 'text/plain' })], value: 'notes.txt' } }); h.render();
+  assert.ok(h.notices.some(notice => notice.includes('PDF')) || h.text().includes('Choose a PDF'));
+  const pdf = new File(['%PDF-1.4'], 'annual-report.pdf', { type: 'application/pdf' });
+  h.label('Upload PDF File').props.onChange({ target: { files: [pdf], value: 'annual-report.pdf' } }); h.render();
+  assert.ok(h.text().includes('annual-report.pdf'));
+  await h.find(node => node.type === 'form').props.onSubmit({ preventDefault() {} });
+  assert.equal(h.calls.at(-1).body.get('documentFile').name, 'annual-report.pdf');
+  assert.equal(h.calls.at(-1).body.get('title'), 'QA report');
 });
 
 test('UI-04: review editor offers every rating from one to five and saves the selected rating', async () => {

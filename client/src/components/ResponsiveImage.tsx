@@ -19,7 +19,7 @@ export function uploadedImageSources(src: string) {
       origin = url.origin;
     } catch { return null; }
   }
-  if (!/^\/uploads\/(?:avatar-|banner-)?[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.(?:jpg|jpeg|png|webp|avif)$/i.test(pathname)) return null;
+  if (!/^\/uploads\/(?:avatar-|banner-|gallery-)?[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.(?:jpg|jpeg|png|webp|avif)$/i.test(pathname)) return null;
   const variant = (width: number) => `${origin}${pathname}?w=${width}&format=webp`;
   return { src: variant(960), srcSet: [320, 480, 640, 960, 1280, 1600].map(width => `${variant(width)} ${width}w`).join(', ') };
 }

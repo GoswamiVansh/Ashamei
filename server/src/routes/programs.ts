@@ -92,6 +92,9 @@ const programsData = [
   }
 ];
 
+/** Pillar slugs that may own an admin-managed photo gallery. */
+export const pillarSlugs = programsData.map(p => p.slug);
+
 // GET /api/programs - Get all programs
 router.get('/', (_req: Request, res: Response): void => {
   res.json({

@@ -10,6 +10,7 @@ export interface IResource extends Document {
   outletOrSource?: string;
   externalUrl?: string;
   fileUrl?: string;
+  fileName?: string;
   createdAt: Date;
 }
 
@@ -28,6 +29,8 @@ const ResourceSchema = new Schema<IResource>(
     outletOrSource: { type: String, default: 'Ashamei Foundation' },
     externalUrl: { type: String, validate: { validator: isSafeMediaUrl, message: 'Use an http(s) URL or uploaded file path.' }, default: '' },
     fileUrl: { type: String, validate: { validator: isSafeMediaUrl, message: 'Use an http(s) URL or uploaded file path.' }, default: '' },
+    // Original name of an uploaded PDF, shown to admins; empty for linked documents.
+    fileName: { type: String, trim: true, maxlength: 200, default: '' },
   },
   { timestamps: true }
 );

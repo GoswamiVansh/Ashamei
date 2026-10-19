@@ -21,6 +21,7 @@ import adminRoutes from './routes/admin';
 import reelsRoutes from './routes/reels';
 import blogRoutes from './routes/blog';
 import blogBannerRoutes from './routes/blogBanner';
+import pillarGalleryRoutes from './routes/pillarGallery';
 import authRoutes from './routes/auth';
 import webhookRoutes from './routes/webhooks';
 import applicationRoutes from './routes/application';
@@ -142,10 +143,13 @@ app.use(
     dotfiles: 'deny',
     index: false,
     maxAge: '7d',
-    setHeaders: (res) => {
+    setHeaders: (res, filePath) => {
       // Force download semantics for anything the browser might execute inline.
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+      // Browsers refuse to render a PDF inside a sandboxed document, so
+      // uploaded documents are offered as downloads instead.
+      if (path.extname(filePath).toLowerCase() === '.pdf') res.setHeader('Content-Disposition', 'attachment');
     },
   })
 );
@@ -185,6 +189,7 @@ app.use('/api/admin', adminRoutes);
 
 app.use('/api/blogs', blogRoutes);
 app.use('/api/blog-banner', blogBannerRoutes);
+app.use('/api/pillar-galleries', pillarGalleryRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/applications', applicationRoutes);
 // Public read-only views of admin-managed content (reels, reviews, resources).

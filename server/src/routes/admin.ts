@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import { Router, Request, Response, NextFunction } from 'express';
 import Reel from '../models/Reel';
 import Resource from '../models/Resource';
@@ -5,7 +7,7 @@ import Review from '../models/Review';
 import Blog, { StatusEnum } from '../models/Blog';
 import Comment from '../models/Comment';
 import { adminAuthMiddleware } from '../middlewares/authMiddleware';
-import upload from '../config/upload';
+import upload, { createUploader, uploadDir } from '../config/upload';
 import { blogUpload, getBlogMedia, BlogMediaError } from '../middleware/blogUpload';
 import { escapeRegex } from '../middleware/security';
 import { validateObjectId } from '../middleware/validation';
@@ -165,7 +167,24 @@ router.get('/resources', async (_req: Request, res: Response) => {
   }
 });
 
-router.post('/resources', async (req: Request, res: Response) => {
+// Resource documents are PDFs. The upload route accepts JSON too, so linked
+// documents keep working without a file.
+const resourceUpload = createUploader('doc-');
+
+const getResourceDocument = (req: Request) => {
+  if (!req.file) return undefined;
+  if (req.file.mimetype !== 'application/pdf') throw new BlogMediaError('Resource documents must be PDF files.');
+  return { fileUrl: `/uploads/${req.file.filename}`, fileName: req.file.originalname.slice(0, 200) };
+};
+
+/** Deletes a PDF this route uploaded once no resource links to it any more. */
+const removeUnusedDocument = async (url?: string) => {
+  const name = /^\/uploads\/(doc-[a-f0-9-]{36}\.pdf)$/.exec(url || '')?.[1];
+  if (!name || await Resource.exists({ fileUrl: url })) return;
+  await fs.promises.unlink(path.join(uploadDir, name)).catch(() => { });
+};
+
+router.post('/resources', resourceUpload.single('documentFile'), async (req: Request, res: Response) => {
   try {
     validateRequiredText(req.body, ['title'], true);
     const { title, resourceType, dateOrYear, summaryOrDescription, categoryOrTier, outletOrSource, externalUrl, fileUrl } = req.body;
@@ -176,6 +195,7 @@ router.post('/resources', async (req: Request, res: Response) => {
 
     const newRes = await Resource.create({
       title, resourceType, dateOrYear, summaryOrDescription, categoryOrTier, outletOrSource, externalUrl, fileUrl,
+      ...getResourceDocument(req),
     });
     return res.status(201).json({ success: true, data: newRes });
   } catch (error) {
@@ -183,11 +203,20 @@ router.post('/resources', async (req: Request, res: Response) => {
   }
 });
 
-router.put('/resources/:id', validateObjectId('id'), async (req: Request, res: Response) => {
+router.put('/resources/:id', validateObjectId('id'), resourceUpload.single('documentFile'), async (req: Request, res: Response) => {
   try {
     validateRequiredText(req.body, ['title']);
-    const updated = await Resource.findByIdAndUpdate(req.params.id, { $set: pick(req.body, ['title', 'resourceType', 'dateOrYear', 'summaryOrDescription', 'categoryOrTier', 'outletOrSource', 'externalUrl', 'fileUrl']) }, { new: true, runValidators: true });
+    const updateData = pick(req.body, ['title', 'resourceType', 'dateOrYear', 'summaryOrDescription', 'categoryOrTier', 'outletOrSource', 'externalUrl', 'fileUrl']);
+    const document = getResourceDocument(req);
+    const existing = await Resource.findById(req.params.id);
+    if (!existing) return res.status(404).json({ success: false, message: 'Resource not found' });
+    if (document) Object.assign(updateData, document);
+    // A pasted link or a removed document no longer has an uploaded file name.
+    else if ('fileUrl' in updateData && updateData.fileUrl !== existing.fileUrl) updateData.fileName = '';
+
+    const updated = await Resource.findByIdAndUpdate(req.params.id, { $set: updateData }, { new: true, runValidators: true });
     if (!updated) return res.status(404).json({ success: false, message: 'Resource not found' });
+    if (existing.fileUrl !== updated.fileUrl) await removeUnusedDocument(existing.fileUrl);
     return res.json({ success: true, data: updated });
   } catch (error) {
     return fail(res, error, 'update resource');
@@ -198,6 +227,7 @@ router.delete('/resources/:id', validateObjectId('id'), async (req: Request, res
   try {
     const deleted = await Resource.findByIdAndDelete(req.params.id);
     if (!deleted) return res.status(404).json({ success: false, message: 'Resource not found' });
+    await removeUnusedDocument(deleted.fileUrl);
     return res.json({ success: true, message: 'Resource deleted successfully' });
   } catch (error) {
     return fail(res, error, 'delete resource');

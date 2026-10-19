@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import AdminBlogs from '../components/Blog/AdminBlogs';
 import AdminBlogBanner from '../components/Blog/AdminBlogBanner';
 import AdminApplications from '../components/AdminApplications';
+import AdminPillarGallery from '../components/AdminPillarGallery';
 import { useUser } from '../context/userContext';
 import { API_BASE, resolveMediaUrl } from '../utils/config';
 import '../styles/admin-ui-fixes.css';
@@ -32,8 +33,12 @@ interface ResourceItem {
   outletOrSource?: string;
   externalUrl?: string;
   fileUrl?: string;
+  fileName?: string;
   createdAt?: string;
 }
+
+/** Mirrors the server's default MAX_UPLOAD_MB for resource documents. */
+const MAX_RESOURCE_PDF_BYTES = 25 * 1024 * 1024;
 
 interface ReviewItem {
   _id?: string;
@@ -65,8 +70,8 @@ const AdminDashboard: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, isLoading: userLoading, logout } = useUser();
-  
-  const [activeTab, setActiveTab] = useState<'reels' | 'resources' | 'reviews' | 'blogs' | 'blogBanner' | 'applications'>(location.state?.tab === 'blogs' ? 'blogs' : 'reels');
+
+  const [activeTab, setActiveTab] = useState<'reels' | 'resources' | 'reviews' | 'blogs' | 'blogBanner' | 'galleries' | 'applications'>(location.state?.tab === 'blogs' ? 'blogs' : 'reels');
   const editorRef = useRef<HTMLDivElement>(null);
   const [reels, setReels] = useState<ReelItem[]>([]);
   const [resources, setResources] = useState<ResourceItem[]>([]);
@@ -121,6 +126,8 @@ const AdminDashboard: React.FC = () => {
     externalUrl: '',
     fileUrl: '',
   });
+  const [resourceFile, setResourceFile] = useState<File | null>(null);
+  const resourceFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [reviewForm, setReviewForm] = useState<ReviewItem>({
     name: '',
@@ -232,6 +239,7 @@ const AdminDashboard: React.FC = () => {
       setVideoLink('');
     } else if (activeTab === 'resources') {
       setResourceForm({ title: '', resourceType: 'media', dateOrYear: String(new Date().getFullYear()), summaryOrDescription: '', categoryOrTier: 'General', outletOrSource: 'Ashamei Foundation', externalUrl: '', fileUrl: '' });
+      setResourceFile(null);
     } else {
       setReviewForm({ name: '', role: 'Community Partner', organization: 'Village Panchayat', location: 'India', comment: '', rating: 5, avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80' });
     }
@@ -249,6 +257,7 @@ const AdminDashboard: React.FC = () => {
       setVideoLink(item.externalLink || '');
     } else if (activeTab === 'resources') {
       setResourceForm(item);
+      setResourceFile(null);
     } else if (activeTab === 'blogs') {
       setBlogForm(item);
       setBlogImageFile(null);
@@ -271,6 +280,15 @@ const AdminDashboard: React.FC = () => {
     if (res.status === 403) return `You do not have permission to ${action}.`;
     if (res.status === 503) return `The database is unavailable — nothing was saved.`;
     return `Could not ${action}${detail ? `: ${detail}` : ` (HTTP ${res.status})`}. Nothing was saved.`;
+  };
+
+  /** Resources go as multipart so an attached PDF travels with the record. */
+  const buildResourceFormData = () => {
+    const formData = new FormData();
+    (['title', 'resourceType', 'dateOrYear', 'summaryOrDescription', 'categoryOrTier', 'outletOrSource', 'externalUrl', 'fileUrl'] as const)
+      .forEach(key => formData.append(key, resourceForm[key] ?? ''));
+    if (resourceFile) formData.append('documentFile', resourceFile);
+    return formData;
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -300,6 +318,12 @@ const AdminDashboard: React.FC = () => {
             credentials: 'include',
             body: formData,
           });
+        } else if (activeTab === 'resources') {
+          res = await apiFetch(endpoint, {
+            method: 'POST',
+            credentials: 'include',
+            body: buildResourceFormData(),
+          });
         } else if (activeTab === 'blogs') {
           const formData = new FormData();
           formData.append('slug', blogForm.slug || blogForm.title.toLowerCase().replace(/ /g, '-').replace(/[^\w-]+/g, ''));
@@ -311,7 +335,7 @@ const AdminDashboard: React.FC = () => {
           formData.append('excerpt', blogForm.excerpt);
           formData.append('tags', JSON.stringify(blogForm.tags));
           if (blogImageFile) formData.append('imageFile', blogImageFile);
-          
+
           res = await apiFetch(endpoint, {
             method: 'POST',
             credentials: 'include',
@@ -325,7 +349,7 @@ const AdminDashboard: React.FC = () => {
             body: JSON.stringify(payload),
           });
         }
-        
+
         if (!res.ok) {
           showToast(await describeFailure(res, `create ${singular}`));
           return;
@@ -356,6 +380,12 @@ const AdminDashboard: React.FC = () => {
             credentials: 'include',
             body: formData,
           });
+        } else if (activeTab === 'resources') {
+          res = await apiFetch(`${endpoint}/${editingId}`, {
+            method: 'PUT',
+            credentials: 'include',
+            body: buildResourceFormData(),
+          });
         } else if (activeTab === 'blogs') {
           const formData = new FormData();
           formData.append('slug', blogForm.slug || blogForm.title.toLowerCase().replace(/ /g, '-').replace(/[^\w-]+/g, ''));
@@ -367,7 +397,7 @@ const AdminDashboard: React.FC = () => {
           formData.append('excerpt', blogForm.excerpt);
           formData.append('tags', JSON.stringify(blogForm.tags));
           if (blogImageFile) formData.append('imageFile', blogImageFile);
-          
+
           res = await apiFetch(`${endpoint}/${editingId}`, {
             method: 'PUT',
             credentials: 'include',
@@ -509,64 +539,63 @@ const AdminDashboard: React.FC = () => {
           <div className="admin-tab-strip flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
             <button
               onClick={() => setActiveTab('reels')}
-              className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${
-                activeTab === 'reels'
+              className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${activeTab === 'reels'
                   ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-              }`}
+                }`}
             >
               <span>🎬 Reels & Videos</span>
               <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${activeTab === 'reels' ? 'bg-black/20 text-white' : 'bg-slate-100 text-slate-600'}`}>{loadingContent || loadError ? '—' : reels.length}</span>
             </button>
             <button
               onClick={() => setActiveTab('resources')}
-              className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${
-                activeTab === 'resources'
+              className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${activeTab === 'resources'
                   ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-              }`}
+                }`}
             >
               <span>📂 Resources Content</span>
               <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${activeTab === 'resources' ? 'bg-black/20 text-white' : 'bg-slate-100 text-slate-600'}`}>{loadingContent || loadError ? '—' : resources.length}</span>
             </button>
             <button
               onClick={() => setActiveTab('reviews')}
-              className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${
-                activeTab === 'reviews'
+              className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${activeTab === 'reviews'
                   ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-              }`}
+                }`}
             >
               <span>⭐ Reviews & Testimonials</span>
               <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${activeTab === 'reviews' ? 'bg-black/20 text-white' : 'bg-slate-100 text-slate-600'}`}>{loadingContent || loadError ? '—' : reviews.length}</span>
             </button>
             <button
               onClick={() => setActiveTab('blogs')}
-              className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap ${
-                activeTab === 'blogs'
+              className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap ${activeTab === 'blogs'
                   ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-              }`}
+                }`}
             >
               <span>📝 Blogs & Stories</span>
             </button>
             <button
               onClick={() => setActiveTab('blogBanner')}
-              className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap ${
-                activeTab === 'blogBanner'
+              className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap ${activeTab === 'blogBanner'
                   ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-              }`}
+                }`}
             >
               <span>🖼️ Blog Banner</span>
             </button>
+            <button
+              onClick={() => setActiveTab('galleries')}
+              className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap ${activeTab === 'galleries' ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
+            ><span>📸 Thematic Galleries</span></button>
             <button
               onClick={() => setActiveTab('applications')}
               className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap ${activeTab === 'applications' ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
             ><span>📑 Applications</span></button>
           </div>
 
-          <div className={`items-center gap-3 ${activeTab === 'blogBanner' || activeTab === 'applications' || activeTab === 'blogs' ? 'hidden' : 'flex'}`}>
+          <div className={`items-center gap-3 ${activeTab === 'blogBanner' || activeTab === 'galleries' || activeTab === 'applications' || activeTab === 'blogs' ? 'hidden' : 'flex'}`}>
             <div className="relative flex-1 sm:w-72">
               <input
                 type="text"
@@ -605,6 +634,8 @@ const AdminDashboard: React.FC = () => {
         {activeTab === 'applications' && <AdminApplications />}
 
         {activeTab === 'blogBanner' && <AdminBlogBanner onToast={showToast} />}
+
+        {activeTab === 'galleries' && <AdminPillarGallery onToast={showToast} />}
 
         {/* ====================================================================
                                     TAB 1: REELS
@@ -697,14 +728,18 @@ const AdminDashboard: React.FC = () => {
                       <td className="p-4 pl-6 max-w-md">
                         <div className="font-black text-slate-900 text-base">{res.title}</div>
                         <p className="text-xs text-slate-500 font-medium mt-1 line-clamp-1">{res.summaryOrDescription}</p>
+                        {res.fileUrl && (
+                          <a href={resolveMediaUrl(res.fileUrl)} target="_blank" rel="noopener noreferrer" className="inline-block mt-1.5 text-xs font-extrabold text-teal-700 hover:text-teal-900 underline break-all">
+                            📄 {res.fileName || 'Document'}
+                          </a>
+                        )}
                       </td>
                       <td className="p-4">
-                        <span className={`px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider border ${
-                          res.resourceType === 'media' ? 'bg-blue-50 text-blue-700 border-blue-200' :
-                          res.resourceType === 'award' ? 'bg-amber-50 text-amber-700 border-amber-200' :
-                          res.resourceType === 'financial' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
-                          'bg-purple-50 text-purple-700 border-purple-200'
-                        }`}>
+                        <span className={`px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider border ${res.resourceType === 'media' ? 'bg-blue-50 text-blue-700 border-blue-200' :
+                            res.resourceType === 'award' ? 'bg-amber-50 text-amber-700 border-amber-200' :
+                              res.resourceType === 'financial' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+                                'bg-purple-50 text-purple-700 border-purple-200'
+                          }`}>
                           {res.resourceType.replace('_', ' ')}
                         </span>
                       </td>
@@ -833,316 +868,354 @@ const AdminDashboard: React.FC = () => {
 
               <form onSubmit={handleSave}>
                 <fieldset disabled={saving} className="space-y-4">
-                {/* Reel Form Fields */}
-                {activeTab === 'reels' && !loadingContent && !loadError && (
-                  <>
-                    <div>
-                      <label htmlFor="admin-field-1" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Reel Title</label>
-                      <input id="admin-field-1"
-                        type="text"
-                        required
-                        value={reelForm.title}
-                        onChange={(e) => setReelForm({ ...reelForm, title: e.target.value })}
-                        placeholder="e.g. Mobile Diagnostic Van Reaching Tribal Hamlet"
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
-                      />
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Reel Form Fields */}
+                  {activeTab === 'reels' && !loadingContent && !loadError && (
+                    <>
                       <div>
-                        <label htmlFor="admin-field-2" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Category</label>
-                        <select id="admin-field-2"
-                          value={reelForm.category}
-                          onChange={(e) => setReelForm({ ...reelForm, category: e.target.value })}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
-                        >
-                          <option value="Healthcare">Healthcare</option>
-                          <option value="Education">Education</option>
-                          <option value="Livelihoods">Livelihoods</option>
-                          <option value="CSR & Impact">CSR & Impact</option>
-                          <option value="Rural Infrastructure">Rural Infrastructure</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label htmlFor="admin-field-3" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Location</label>
-                        <input id="admin-field-3"
+                        <label htmlFor="admin-field-1" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Reel Title</label>
+                        <input id="admin-field-1"
                           type="text"
-                          value={reelForm.location}
-                          onChange={(e) => setReelForm({ ...reelForm, location: e.target.value })}
-                          placeholder="e.g. Gaya District, Bihar"
+                          required
+                          value={reelForm.title}
+                          onChange={(e) => setReelForm({ ...reelForm, title: e.target.value })}
+                          placeholder="e.g. Mobile Diagnostic Van Reaching Tribal Hamlet"
                           className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
                         />
                       </div>
-                    </div>
-                    <div className="grid grid-cols-1 gap-4">
-                      <div className="p-4 rounded-xl border border-orange-100 bg-orange-50/50">
-                        <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Video Content</label>
-                        <p className="text-[10px] text-slate-500 mb-3">Upload a video or paste a YouTube or Instagram link.</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label htmlFor="admin-field-2" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Category</label>
+                          <select id="admin-field-2"
+                            value={reelForm.category}
+                            onChange={(e) => setReelForm({ ...reelForm, category: e.target.value })}
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
+                          >
+                            <option value="Healthcare">Healthcare</option>
+                            <option value="Education">Education</option>
+                            <option value="Livelihoods">Livelihoods</option>
+                            <option value="CSR & Impact">CSR & Impact</option>
+                            <option value="Rural Infrastructure">Rural Infrastructure</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label htmlFor="admin-field-3" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Location</label>
+                          <input id="admin-field-3"
+                            type="text"
+                            value={reelForm.location}
+                            onChange={(e) => setReelForm({ ...reelForm, location: e.target.value })}
+                            placeholder="e.g. Gaya District, Bihar"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
+                          />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 gap-4">
+                        <div className="p-4 rounded-xl border border-orange-100 bg-orange-50/50">
+                          <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Video Content</label>
+                          <p className="text-[10px] text-slate-500 mb-3">Upload a video or paste a YouTube or Instagram link.</p>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                              <label htmlFor="admin-field-4" className="block text-[11px] font-bold text-slate-500 mb-1">Upload MP4 File</label>
+                              <input id="admin-field-4"
+                                type="file"
+                                accept="video/mp4,video/webm,video/quicktime"
+                                ref={videoInputRef}
+                                onChange={(e) => { const file = e.target.files?.[0] || null; setVideoFile(file); if (file) setVideoLink(''); }}
+                                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-orange-500"
+                              />
+                              {modalMode === 'edit' && !videoFile && reelForm.videoUrl && !reelForm.videoUrl.includes('youtube') && (
+                                <p className="text-[10px] text-green-600 font-bold mt-1">✓ Video currently uploaded</p>
+                              )}
+                            </div>
+                            <div>
+                              <label htmlFor="admin-field-5" className="block text-[11px] font-bold text-slate-500 mb-1">Or YouTube / External Link</label>
+                              <input id="admin-field-5"
+                                type="url"
+                                value={videoLink}
+                                onChange={(e) => {
+                                  setVideoLink(e.target.value);
+                                  if (e.target.value.trim()) {
+                                    setVideoFile(null);
+                                    setReelForm(prev => ({ ...prev, videoUrl: '' }));
+                                    if (videoInputRef.current) videoInputRef.current.value = '';
+                                  }
+                                }}
+                                placeholder="https://youtube.com/..."
+                                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-orange-500"
+                              />
+                            </div>
+                          </div>
+                        </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           <div>
-                            <label htmlFor="admin-field-4" className="block text-[11px] font-bold text-slate-500 mb-1">Upload MP4 File</label>
-                            <input id="admin-field-4"
+                            <label htmlFor="admin-field-6" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Thumbnail Photo (Optional)</label>
+                            <input id="admin-field-6"
                               type="file"
-                              accept="video/mp4,video/webm,video/quicktime"
-                              ref={videoInputRef}
-                              onChange={(e) => { const file = e.target.files?.[0] || null; setVideoFile(file); if (file) setVideoLink(''); }}
-                              className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-orange-500"
+                              accept="image/jpeg,image/png,image/gif,image/webp,image/avif"
+                              onChange={(e) => setThumbnailFile(e.target.files ? e.target.files[0] : null)}
+                              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-orange-500"
                             />
-                            {modalMode === 'edit' && !videoFile && reelForm.videoUrl && !reelForm.videoUrl.includes('youtube') && (
-                              <p className="text-[10px] text-green-600 font-bold mt-1">✓ Video currently uploaded</p>
+                            {modalMode === 'edit' && !thumbnailFile && reelForm.thumbnailUrl && (
+                              <p className="text-[10px] text-green-600 font-bold mt-1">✓ Thumbnail currently uploaded</p>
                             )}
                           </div>
                           <div>
-                            <label htmlFor="admin-field-5" className="block text-[11px] font-bold text-slate-500 mb-1">Or YouTube / External Link</label>
-                            <input id="admin-field-5"
-                              type="url"
-                              value={videoLink}
-                              onChange={(e) => {
-                                setVideoLink(e.target.value);
-                                if (e.target.value.trim()) {
-                                  setVideoFile(null);
-                                  setReelForm(prev => ({ ...prev, videoUrl: '' }));
-                                  if (videoInputRef.current) videoInputRef.current.value = '';
-                                }
-                              }}
-                              placeholder="https://youtube.com/..."
-                              className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-orange-500"
+                            <label htmlFor="admin-field-7" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Views Count</label>
+                            <input id="admin-field-7"
+                              type="text"
+                              value={reelForm.views}
+                              onChange={(e) => setReelForm({ ...reelForm, views: e.target.value })}
+                              placeholder="e.g. 48.2K views"
+                              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
                             />
                           </div>
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  {/* Resource Form Fields */}
+                  {activeTab === 'resources' && !loadingContent && !loadError && (
+                    <>
+                      <div>
+                        <label htmlFor="admin-field-8" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Resource Title</label>
+                        <input id="admin-field-8"
+                          type="text"
+                          required
+                          value={resourceForm.title}
+                          onChange={(e) => setResourceForm({ ...resourceForm, title: e.target.value })}
+                          placeholder="e.g. Annual report 2026"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
+                        />
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label htmlFor="admin-field-9" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Resource Type</label>
+                          <select id="admin-field-9"
+                            value={resourceForm.resourceType}
+                            onChange={(e: any) => setResourceForm({ ...resourceForm, resourceType: e.target.value })}
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
+                          >
+                            <option value="media">Press Coverage / Media</option>
+                            <option value="award">Award & Recognition</option>
+                            <option value="financial">Financial & Audit</option>
+                            <option value="annual_report">Annual Report</option>
+                            <option value="policy">Policy</option>
+                            <option value="blog">Blog</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label htmlFor="admin-field-10" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Date / Year</label>
+                          <input id="admin-field-10"
+                            type="text"
+                            value={resourceForm.dateOrYear}
+                            onChange={(e) => setResourceForm({ ...resourceForm, dateOrYear: e.target.value })}
+                            placeholder="e.g. June 2025 / FY 24-25"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
+                          />
                         </div>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                          <label htmlFor="admin-field-6" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Thumbnail Photo (Optional)</label>
-                          <input id="admin-field-6"
-                            type="file"
-                            accept="image/jpeg,image/png,image/gif,image/webp,image/avif"
-                            onChange={(e) => setThumbnailFile(e.target.files ? e.target.files[0] : null)}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-orange-500"
+                          <label htmlFor="admin-field-11" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Source / Outlet / Issuer</label>
+                          <input id="admin-field-11"
+                            type="text"
+                            value={resourceForm.outletOrSource}
+                            onChange={(e) => setResourceForm({ ...resourceForm, outletOrSource: e.target.value })}
+                            placeholder="e.g. Press Trust of India / Ministry"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
                           />
-                          {modalMode === 'edit' && !thumbnailFile && reelForm.thumbnailUrl && (
-                            <p className="text-[10px] text-green-600 font-bold mt-1">✓ Thumbnail currently uploaded</p>
-                          )}
                         </div>
                         <div>
-                          <label htmlFor="admin-field-7" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Views Count</label>
-                          <input id="admin-field-7"
-                          type="text"
-                          value={reelForm.views}
-                          onChange={(e) => setReelForm({ ...reelForm, views: e.target.value })}
-                          placeholder="e.g. 48.2K views"
+                          <label htmlFor="admin-field-12" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Category / Tier</label>
+                          <input id="admin-field-12"
+                            type="text"
+                            value={resourceForm.categoryOrTier}
+                            onChange={(e) => setResourceForm({ ...resourceForm, categoryOrTier: e.target.value })}
+                            placeholder="e.g. Healthcare / Government"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label htmlFor="admin-field-13" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Summary / Description</label>
+                        <textarea id="admin-field-13"
+                          rows={3}
+                          value={resourceForm.summaryOrDescription}
+                          onChange={(e) => setResourceForm({ ...resourceForm, summaryOrDescription: e.target.value })}
+                          placeholder="Brief summary of the report or press coverage..."
                           className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
                         />
                       </div>
-                      </div>
-                    </div>
-                  </>
-                )}
+                    </>
+                  )}
 
-                {/* Resource Form Fields */}
-                {activeTab === 'resources' && !loadingContent && !loadError && (
-                  <>
-                    <div>
-                      <label htmlFor="admin-field-8" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Resource Title</label>
-                      <input id="admin-field-8"
-                        type="text"
-                        required
-                        value={resourceForm.title}
-                        onChange={(e) => setResourceForm({ ...resourceForm, title: e.target.value })}
-                        placeholder="e.g. Annual report 2026"
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
-                      />
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {activeTab === 'resources' && !loadingContent && !loadError && (
+                    <>
                       <div>
-                        <label htmlFor="admin-field-9" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Resource Type</label>
-                        <select id="admin-field-9"
-                          value={resourceForm.resourceType}
-                          onChange={(e: any) => setResourceForm({ ...resourceForm, resourceType: e.target.value })}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
-                        >
-                          <option value="media">Press Coverage / Media</option>
-                          <option value="award">Award & Recognition</option>
-                          <option value="financial">Financial & Audit</option>
-                          <option value="annual_report">Annual Report</option>
-                          <option value="policy">Policy</option>
-                          <option value="blog">Blog</option>
-                        </select>
+                        <label htmlFor="resource-external-url" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">External URL</label>
+                        <input id="resource-external-url" type="url" value={resourceForm.externalUrl || ''}
+                          onChange={e => setResourceForm({ ...resourceForm, externalUrl: e.target.value })}
+                          placeholder="https://example.org/article"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500" />
                       </div>
-                      <div>
-                        <label htmlFor="admin-field-10" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Date / Year</label>
-                        <input id="admin-field-10"
-                          type="text"
-                          value={resourceForm.dateOrYear}
-                          onChange={(e) => setResourceForm({ ...resourceForm, dateOrYear: e.target.value })}
-                          placeholder="e.g. June 2025 / FY 24-25"
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
-                        />
+                      <div className="p-4 rounded-xl border border-orange-100 bg-orange-50/50">
+                        <span className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Document (PDF)</span>
+                        <p className="text-[10px] text-slate-500 mb-3">Upload a PDF up to 25 MB, or paste a link to a hosted document. An uploaded PDF replaces the current document when you save.</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div>
+                            <label htmlFor="resource-document-file" className="block text-[11px] font-bold text-slate-500 mb-1">Upload PDF File</label>
+                            <input id="resource-document-file"
+                              type="file"
+                              accept="application/pdf,.pdf"
+                              ref={resourceFileInputRef}
+                              onChange={(e) => {
+                                const file = e.target.files?.[0] || null;
+                                if (file && (file.type !== 'application/pdf' || !/\.pdf$/i.test(file.name) || file.size > MAX_RESOURCE_PDF_BYTES)) {
+                                  e.target.value = '';
+                                  setResourceFile(null);
+                                  showToast('Choose a PDF file no larger than 25 MB.');
+                                  return;
+                                }
+                                setResourceFile(file);
+                              }}
+                              className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-orange-500"
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="resource-file-url" className="block text-[11px] font-bold text-slate-500 mb-1">Or Document URL</label>
+                            <input id="resource-file-url" type="text" value={resourceForm.fileUrl || ''}
+                              disabled={!!resourceFile}
+                              onChange={e => setResourceForm({ ...resourceForm, fileUrl: e.target.value })}
+                              placeholder="https://example.org/report.pdf"
+                              pattern="(https?://.+|/uploads/[A-Za-z0-9_.-]+)"
+                              title="Use an http(s) URL or a path beginning with /uploads/."
+                              className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-orange-500 disabled:bg-slate-100" />
+                          </div>
+                        </div>
+                        {resourceFile ? (
+                          <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold text-slate-700">
+                            <span className="break-all">📄 {resourceFile.name} · {(resourceFile.size / 1024 / 1024).toFixed(1)} MB, uploads when you save</span>
+                            <button type="button" onClick={() => { setResourceFile(null); if (resourceFileInputRef.current) resourceFileInputRef.current.value = ''; }} className="text-red-600 underline">Clear</button>
+                          </p>
+                        ) : resourceForm.fileUrl ? (
+                          <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold text-green-700">
+                            <span>✓ Current document:</span>
+                            <a href={resolveMediaUrl(resourceForm.fileUrl)} target="_blank" rel="noopener noreferrer" className="underline text-slate-700 break-all">{resourceForm.fileName || resourceForm.fileUrl}</a>
+                            <button type="button" onClick={() => setResourceForm({ ...resourceForm, fileUrl: '', fileName: '' })} className="text-red-600 underline">Remove</button>
+                          </p>
+                        ) : null}
                       </div>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label htmlFor="admin-field-11" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Source / Outlet / Issuer</label>
-                        <input id="admin-field-11"
-                          type="text"
-                          value={resourceForm.outletOrSource}
-                          onChange={(e) => setResourceForm({ ...resourceForm, outletOrSource: e.target.value })}
-                          placeholder="e.g. Press Trust of India / Ministry"
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
-                        />
-                      </div>
-                      <div>
-                        <label htmlFor="admin-field-12" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Category / Tier</label>
-                        <input id="admin-field-12"
-                          type="text"
-                          value={resourceForm.categoryOrTier}
-                          onChange={(e) => setResourceForm({ ...resourceForm, categoryOrTier: e.target.value })}
-                          placeholder="e.g. Healthcare / Government"
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <label htmlFor="admin-field-13" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Summary / Description</label>
-                      <textarea id="admin-field-13"
-                        rows={3}
-                        value={resourceForm.summaryOrDescription}
-                        onChange={(e) => setResourceForm({ ...resourceForm, summaryOrDescription: e.target.value })}
-                        placeholder="Brief summary of the report or press coverage..."
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
-                      />
-                    </div>
-                  </>
-                )}
+                    </>
+                  )}
 
-                {activeTab === 'resources' && !loadingContent && !loadError && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label htmlFor="resource-external-url" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">External URL</label>
-                      <input id="resource-external-url" type="url" value={resourceForm.externalUrl || ''}
-                        onChange={e => setResourceForm({ ...resourceForm, externalUrl: e.target.value })}
-                        placeholder="https://example.org/article"
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500" />
-                    </div>
-                    <div>
-                      <label htmlFor="resource-file-url" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Document URL</label>
-                      <input id="resource-file-url" type="text" value={resourceForm.fileUrl || ''}
-                        onChange={e => setResourceForm({ ...resourceForm, fileUrl: e.target.value })}
-                        placeholder="https://example.org/report.pdf or /uploads/…"
-                        pattern="(https?://.+|/uploads/[A-Za-z0-9_.-]+)"
-                        title="Use an http(s) URL or a path beginning with /uploads/."
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500" />
-                    </div>
+                  {/* Review Form Fields */}
+                  {activeTab === 'reviews' && !loadingContent && !loadError && (
+                    <>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label htmlFor="admin-field-14" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Reviewer Name</label>
+                          <input id="admin-field-14"
+                            type="text"
+                            required
+                            value={reviewForm.name}
+                            onChange={(e) => setReviewForm({ ...reviewForm, name: e.target.value })}
+                            placeholder="e.g. Sunita Devi"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor="admin-field-15" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Role / Designation</label>
+                          <input id="admin-field-15"
+                            type="text"
+                            required
+                            value={reviewForm.role}
+                            onChange={(e) => setReviewForm({ ...reviewForm, role: e.target.value })}
+                            placeholder="e.g. Sarpanch & SHG Leader"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
+                          />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label htmlFor="admin-field-16" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Organization / Panchayat</label>
+                          <input id="admin-field-16"
+                            type="text"
+                            required
+                            value={reviewForm.organization}
+                            onChange={(e) => setReviewForm({ ...reviewForm, organization: e.target.value })}
+                            placeholder="e.g. Gram Panchayat Udaipur"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor="admin-field-17" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Location</label>
+                          <input id="admin-field-17"
+                            type="text"
+                            value={reviewForm.location}
+                            onChange={(e) => setReviewForm({ ...reviewForm, location: e.target.value })}
+                            placeholder="e.g. Rajasthan"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
+                          />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label htmlFor="admin-field-18" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Star Rating (1-5)</label>
+                          <select id="admin-field-18"
+                            value={reviewForm.rating}
+                            onChange={(e) => setReviewForm({ ...reviewForm, rating: Number(e.target.value) })}
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
+                          >
+                            <option value={5}>★★★★★ (5 Stars)</option>
+                            <option value={4}>★★★★☆ (4 Stars)</option>
+                            <option value={3}>★★★☆☆ (3 Stars)</option>
+                            <option value={2}>★★☆☆☆ (2 Stars)</option>
+                            <option value={1}>★☆☆☆☆ (1 Star)</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label htmlFor="admin-field-19" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Avatar Photo URL</label>
+                          <input id="admin-field-19"
+                            type="url"
+                            value={reviewForm.avatarUrl}
+                            onChange={(e) => setReviewForm({ ...reviewForm, avatarUrl: e.target.value })}
+                            placeholder="https://images.unsplash.com/..."
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label htmlFor="admin-field-20" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Comment / Testimonial</label>
+                        <textarea id="admin-field-20"
+                          rows={3}
+                          required
+                          value={reviewForm.comment}
+                          onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })}
+                          placeholder="Write the testimonial…"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  {/* Blog Tab Content handled separately below to avoid form nesting */}
+
+                  <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-5">
+                    <button
+                      type="button"
+                      onClick={() => { if (!savingRef.current) setShowModal(false); }}
+                      className="px-5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-600 hover:bg-slate-50 transition-colors"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-sm font-extrabold shadow-sm transition-colors"
+                    >
+                      {saving ? 'Saving…' : modalMode === 'create' ? 'Create' : 'Save Changes'}
+                    </button>
                   </div>
-                )}
-
-                {/* Review Form Fields */}
-                {activeTab === 'reviews' && !loadingContent && !loadError && (
-                  <>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label htmlFor="admin-field-14" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Reviewer Name</label>
-                        <input id="admin-field-14"
-                          type="text"
-                          required
-                          value={reviewForm.name}
-                          onChange={(e) => setReviewForm({ ...reviewForm, name: e.target.value })}
-                          placeholder="e.g. Sunita Devi"
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
-                        />
-                      </div>
-                      <div>
-                        <label htmlFor="admin-field-15" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Role / Designation</label>
-                        <input id="admin-field-15"
-                          type="text"
-                          required
-                          value={reviewForm.role}
-                          onChange={(e) => setReviewForm({ ...reviewForm, role: e.target.value })}
-                          placeholder="e.g. Sarpanch & SHG Leader"
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
-                        />
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label htmlFor="admin-field-16" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Organization / Panchayat</label>
-                        <input id="admin-field-16"
-                          type="text"
-                          required
-                          value={reviewForm.organization}
-                          onChange={(e) => setReviewForm({ ...reviewForm, organization: e.target.value })}
-                          placeholder="e.g. Gram Panchayat Udaipur"
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
-                        />
-                      </div>
-                      <div>
-                        <label htmlFor="admin-field-17" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Location</label>
-                        <input id="admin-field-17"
-                          type="text"
-                          value={reviewForm.location}
-                          onChange={(e) => setReviewForm({ ...reviewForm, location: e.target.value })}
-                          placeholder="e.g. Rajasthan"
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
-                        />
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label htmlFor="admin-field-18" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Star Rating (1-5)</label>
-                        <select id="admin-field-18"
-                          value={reviewForm.rating}
-                          onChange={(e) => setReviewForm({ ...reviewForm, rating: Number(e.target.value) })}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
-                        >
-                          <option value={5}>★★★★★ (5 Stars)</option>
-                          <option value={4}>★★★★☆ (4 Stars)</option>
-                          <option value={3}>★★★☆☆ (3 Stars)</option>
-                          <option value={2}>★★☆☆☆ (2 Stars)</option>
-                          <option value={1}>★☆☆☆☆ (1 Star)</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label htmlFor="admin-field-19" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Avatar Photo URL</label>
-                        <input id="admin-field-19"
-                          type="url"
-                          value={reviewForm.avatarUrl}
-                          onChange={(e) => setReviewForm({ ...reviewForm, avatarUrl: e.target.value })}
-                          placeholder="https://images.unsplash.com/..."
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <label htmlFor="admin-field-20" className="block text-xs font-extrabold uppercase text-slate-600 mb-1.5">Comment / Testimonial</label>
-                      <textarea id="admin-field-20"
-                        rows={3}
-                        required
-                        value={reviewForm.comment}
-                        onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })}
-                        placeholder="Write the testimonial…"
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-orange-500 focus:bg-white font-medium shadow-xs"
-                      />
-                    </div>
-                  </>
-                )}
-
-                {/* Blog Tab Content handled separately below to avoid form nesting */}
-
-                <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-5">
-                  <button
-                    type="button"
-                    onClick={() => { if (!savingRef.current) setShowModal(false); }}
-                    className="px-5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-600 hover:bg-slate-50 transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-sm font-extrabold shadow-sm transition-colors"
-                  >
-                    {saving ? 'Saving…' : modalMode === 'create' ? 'Create' : 'Save Changes'}
-                  </button>
-                </div>
                 </fieldset>
               </form>
             </motion.div>
@@ -1156,4 +1229,3 @@ const AdminDashboard: React.FC = () => {
 };
 
 export default AdminDashboard;
-

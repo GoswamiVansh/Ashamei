@@ -1,9 +1,12 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import ScrollReveal from '../components/ScrollReveal';
 import ResponsiveImage from '../components/ResponsiveImage';
 import FieldPhotoGallery from '../components/FieldPhotoGallery';
 import { programs } from '../utils/data';
+import { apiFetch } from '../utils/apiFetch';
+import { API_BASE } from '../utils/config';
+import { DEFAULT_PILLAR_GALLERY, type GalleryPhoto } from '../utils/pillarGallery';
 import { ArrowLeft, ArrowRight, Leaf } from 'lucide-react';
 import { pillarPresentation } from '../utils/pillarPresentation';
 import '../styles/pillar-detail.css';
@@ -22,21 +25,27 @@ const ProgramDetail = () => {
     }
   }, [program, navigate]);
 
+  // Each pillar's photos are managed in the admin panel. Render nothing until
+  // they arrive so a customised gallery never flashes the defaults first.
+  const [galleryImages, setGalleryImages] = useState<GalleryPhoto[] | null>(null);
+  useEffect(() => {
+    if (!slug) return;
+    let active = true;
+    setGalleryImages(null);
+    apiFetch(`${API_BASE}/pillar-galleries/${encodeURIComponent(slug)}`)
+      .then(res => res.ok ? res.json() : Promise.reject(new Error('Gallery unavailable')))
+      .then(json => {
+        if (active) setGalleryImages(json?.data?.customized && Array.isArray(json.data.images) ? json.data.images : DEFAULT_PILLAR_GALLERY);
+      })
+      .catch(() => { if (active) setGalleryImages(DEFAULT_PILLAR_GALLERY); });
+    return () => { active = false; };
+  }, [slug]);
+
   if (!program) {
     return null;
   }
   const presentation = pillarPresentation[program.slug];
   const banner = `/pillar-banners/${presentation.banner}`;
-
-  // Generic placeholder gallery images (you can replace these with actual program-specific images later)
-  const galleryImages = [
-    '/source-images/photo-1497486751825-1233686d5d80.933110c96179.webp',
-    'https://images.unsplash.com/photo-1542810634-71277d95dcbb?auto=format&fit=crop&w=800&q=80',
-    '/source-images/photo-1584515979956-d9f6e5d09982.bd535c55b0d2.webp',
-    '/source-images/photo-1488521787991-ed7bbaae773c.c8a95940546c.webp',
-    'https://images.unsplash.com/photo-1518398046578-8cca57782e17?auto=format&fit=crop&w=800&q=80',
-    '/source-images/photo-1509062522246-3755977927d7.d3fc48b49220.webp'
-  ];
 
   return (
     <main className="pillar-detail overflow-hidden min-h-screen">
@@ -45,16 +54,16 @@ const ProgramDetail = () => {
         <ResponsiveImage src={`${banner}-1600.webp`} srcSet={[640, 960, 1600, 2048].map(width => `${banner}-${width}.webp ${width}w`).join(', ')} alt={presentation.bannerAlt} loading="eager" fetchPriority="high" sizes="100vw" width={2048} height={686} className="pillar-hero-image" />
         <div className="pillar-detail-container">
           <div className="pillar-hero-copy">
-          <span className="pillar-hero-category">
-            {program.category}
-          </span>
-          <h1 id="pillar-title">
-            {program.title}
-          </h1>
-          <p className="pillar-hero-description">
-            {program.shortDescription}
-          </p>
-          <span className="pillar-hero-rule" aria-hidden="true" />
+            <span className="pillar-hero-category">
+              {program.category}
+            </span>
+            <h1 id="pillar-title">
+              {program.title}
+            </h1>
+            <p className="pillar-hero-description">
+              {program.shortDescription}
+            </p>
+            <span className="pillar-hero-rule" aria-hidden="true" />
           </div>
         </div>
       </section>
@@ -97,11 +106,13 @@ const ProgramDetail = () => {
           </article>
         </ScrollReveal>
 
-        <ScrollReveal>
-          <FieldPhotoGallery key={program.slug} images={galleryImages} />
-        </ScrollReveal>
+        {galleryImages && galleryImages.length > 0 && (
+          <ScrollReveal>
+            <FieldPhotoGallery key={program.slug} images={galleryImages} />
+          </ScrollReveal>
+        )}
       </div>
-      
+
       {/* Bottom CTA Banner */}
       <section className="mt-12 py-16 bg-[#042F2E] text-white text-center border-t border-teal-900">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
