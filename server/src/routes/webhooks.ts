@@ -1,46 +1,76 @@
 import { Router, Request, Response } from 'express';
+import Donation from '../models/Donation';
+import PaymentTransaction from '../models/PaymentTransaction';
+import { verifyWebhookSignature, isRazorpayConfigured } from '../utils/razorpay';
+import { markDonationPaid } from '../utils/donationPayment';
+import env from '../config/env';
 
 const router = Router();
 
 /**
  * POST /api/webhooks/payment
  *
- * Stub route for future payment-gateway webhook integration.
+ * Razorpay's authoritative payment confirmation. The browser verify call can be
+ * missed (donor closes the tab mid-redirect), so this webhook is the reliable
+ * source of truth. Configure it in Dashboard → Webhooks pointing at
+ * `<PUBLIC_URL>/api/webhooks/payment` with events `payment.captured` and
+ * `payment.failed`, and set RAZORPAY_WEBHOOK_SECRET to the signing secret.
  *
- * When a payment gateway is selected (e.g. Razorpay, Stripe, PayU),
- * this endpoint should:
- *   1. Verify the webhook signature using the provider's secret
- *   2. Parse the event type (payment.captured, payment.failed, refund.created, etc.)
- *   3. Look up the internal Donation / PaymentTransaction by the provider's order/payment ID
- *   4. Update the Donation status, PaymentTransaction status, and completedAt timestamp
- *   5. For recurring payments: update RecurringDonation.nextPaymentDate
- *   6. For refunds: mark the Donation as 'refunded', record refund details on PaymentTransaction
- *   7. Optionally generate a Receipt record for successful payments
- *   8. Return 200 to acknowledge the event (provider retries on non-2xx)
- *
- * IMPORTANT: Never trust a frontend "payment successful" response as the sole
- * source of truth. The webhook is the authoritative payment confirmation.
+ * Signature = HMAC_SHA256(rawBody, webhook_secret), compared against the
+ * `x-razorpay-signature` header over the exact bytes received — so this route
+ * reads `req.rawBody`, captured by the express.json verify hook.
  */
 router.post('/payment', async (req: Request, res: Response): Promise<void> => {
-  // TODO: Implement when payment gateway is selected
-  //
-  // Example structure for Razorpay:
-  //   const crypto = require('crypto');
-  //   const signature = req.headers['x-razorpay-signature'];
-  //   const expectedSignature = crypto
-  //     .createHmac('sha256', WEBHOOK_SECRET)
-  //     .update(JSON.stringify(req.body))
-  //     .digest('hex');
-  //   if (signature !== expectedSignature) { return res.status(401)... }
-  //   const event = req.body.event;
-  //   switch (event) { ... }
+  if (!isRazorpayConfigured() || !env.razorpay.webhookSecret) {
+    console.warn('[Webhook] Received but Razorpay webhook secret is not configured — ignoring.');
+    res.status(200).json({ received: true });
+    return;
+  }
 
-  console.log('[Webhook] Payment webhook received (stub — no gateway configured)', {
-    headers: req.headers['content-type'],
-    bodyKeys: Object.keys(req.body || {}),
-  });
+  const signature = req.headers['x-razorpay-signature'] as string | undefined;
+  const rawBody = (req as Request & { rawBody?: Buffer }).rawBody;
 
-  res.status(503).json({ received: false, message: 'Payment processing is not configured.' });
+  if (!rawBody || !verifyWebhookSignature(rawBody, signature)) {
+    res.status(400).json({ received: false, error: 'Invalid signature' });
+    return;
+  }
+
+  try {
+    const event = req.body?.event as string | undefined;
+    const payment = req.body?.payload?.payment?.entity as
+      | { id?: string; order_id?: string; method?: string }
+      | undefined;
+
+    if (!payment?.order_id) {
+      res.status(200).json({ received: true });
+      return;
+    }
+
+    const donation = await Donation.findOne({ gatewayOrderId: payment.order_id });
+    if (!donation) {
+      res.status(200).json({ received: true });
+      return;
+    }
+
+    if (event === 'payment.captured' && payment.id) {
+      await markDonationPaid(donation, payment.id);
+    } else if (event === 'payment.failed') {
+      if (donation.status === 'pending') {
+        donation.status = 'failed';
+        await donation.save();
+      }
+      await PaymentTransaction.findOneAndUpdate(
+        { donationId: donation._id },
+        { status: 'failed', providerTransactionId: payment.id },
+      );
+    }
+
+    // Acknowledge so Razorpay stops retrying.
+    res.status(200).json({ received: true });
+  } catch (error) {
+    // A non-2xx tells Razorpay to retry later.
+    res.status(500).json({ received: false });
+  }
 });
 
 export default router;

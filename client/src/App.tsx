@@ -12,6 +12,8 @@ const ProgramDetail = lazy(() => import('./pages/ProgramDetail'));
 const GetInvolved = lazy(() => import('./pages/GetInvolved'));
 const Blogs = lazy(() => import('./pages/Blogs'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const Donate = lazy(() => import('./pages/Donate'));
+const MyDonations = lazy(() => import('./pages/MyDonations'));
 
 const ScrollToTop = () => {
   const { pathname, hash } = useLocation();
@@ -37,6 +39,7 @@ const MyBlogs = lazy(() => import('./pages/MyBlogs'));
 const Profile = lazy(() => import('./pages/Profile'));
 const BlogDetail = lazy(() => import('./pages/BlogDetail'));
 
+const Unsubscribe = lazy(() => import('./pages/Unsubscribe'));
 const Login = lazy(() => import('./pages/Login'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
@@ -59,7 +62,10 @@ const AppRoutes = ({ prerenderedPage }: { prerenderedPage?: ReactNode }) => {
         <Route path="/blogs/:slug" element={<BlogDetail />} />
         <Route path="/addBlog" element={<AddBlog />} />
         <Route path="/myblogs" element={<MyBlogs />} />
+        <Route path="/donate" element={prerenderedPage ?? <Donate />} />
+        <Route path="/my-donations" element={<MyDonations />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/unsubscribe" element={<Unsubscribe />} />
         <Route path="/admin" element={<AdminDashboard />} />
 
         <Route path="/login" element={<Login defaultIsLogin={true} />} />

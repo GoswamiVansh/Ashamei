@@ -28,6 +28,12 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const isValidEmail = (value: unknown): value is string =>
   typeof value === 'string' && value.length <= 254 && EMAIL_PATTERN.test(value.trim());
 
+/** Indian Permanent Account Number: five letters, four digits, one letter. */
+const PAN_PATTERN = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+
+export const isValidPAN = (value: unknown): value is string =>
+  typeof value === 'string' && PAN_PATTERN.test(value.trim().toUpperCase());
+
 /**
  * `sanitizeRequest` strips `$`-prefixed keys, which turns `{"email":{"$ne":null}}`
  * into `{"email":{}}` — still an object, and still a CastError when it reaches a

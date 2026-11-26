@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
 import ResponsiveImage from './ResponsiveImage';
 
 const Hero = () => {
@@ -67,6 +68,18 @@ const Hero = () => {
               >
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" />
               </svg>
+            </Link>
+
+            <Link
+              to="/get-involved"
+              className="group inline-flex items-center justify-center gap-2 px-2 py-4 text-white font-bold text-sm sm:text-base transition-colors hover:text-orange-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+            >
+              <span className="underline underline-offset-[6px] decoration-2 decoration-white/60 transition-colors group-hover:decoration-orange-300">Get Involved</span>
+              <ArrowUpRight
+                className="w-5 h-5 flex-shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transform-none motion-reduce:transition-none"
+                strokeWidth={2.5}
+                aria-hidden="true"
+              />
             </Link>
           </div>
         </div>

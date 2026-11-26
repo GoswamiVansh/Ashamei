@@ -5,7 +5,7 @@
   "main": "dist/index.js",
   "scripts": {
     "dev": "npx tsx watch src/index.ts",
-    "build": "npx tsc",
+    "build": "npx tsc && node scripts/copyAssets.cjs",
     "start": "node dist/index.js",
     "create-admin": "npx tsx src/scripts/createAdmin.ts",
     "verify:smtp": "node dist/scripts/verifySmtp.js"
@@ -16,6 +16,7 @@
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
+    "exceljs": "^4.4.0",
     "express": "^4.21.0",
     "express-mongo-sanitize": "^2.2.0",
     "express-rate-limit": "^8.6.2",
@@ -24,6 +25,7 @@
     "mongoose": "^8.5.0",
     "multer": "^2.2.0",
     "nodemailer": "^10.1.0",
+    "pdf-lib": "^1.17.1",
     "sanitize-html": "^2.18.0",
     "sharp": "^0.35.5"
   },

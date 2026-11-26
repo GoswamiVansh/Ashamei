@@ -21,6 +21,8 @@ export interface IBlog extends Document {
   likes: Schema.Types.ObjectId[];
   status: StatusEnum;
   approvedAt?: Date;
+  /** Set once subscribers have been emailed about this blog, so it never repeats. */
+  notifiedAt?: Date;
   isFeatured: boolean;
   metaDescription?: string;
   excerpt?: string;
@@ -86,6 +88,9 @@ const BlogSchema = new Schema<IBlog>(
       default: StatusEnum.Pending,
     },
     approvedAt: {
+      type: Date,
+    },
+    notifiedAt: {
       type: Date,
     },
     isFeatured: {

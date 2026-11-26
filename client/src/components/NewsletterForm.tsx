@@ -45,7 +45,7 @@ const NewsletterForm = ({ variant = 'default' }: NewsletterFormProps) => {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            className="flex-1 bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-200 transition-all"
+            className="flex-1 bg-white text-gray-900 placeholder-gray-400 border border-gray-300 rounded-xl px-4 py-3 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-200 transition-all"
           />
           <button
             type="submit"

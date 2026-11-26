@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useUser } from '../context/userContext';
 import { api } from '../utils/api';
+import { API_BASE } from '../utils/config';
 import { programs } from '../utils/data';
 import type {
   Donation, DonationSummary, RecurringDonation,
@@ -90,7 +91,7 @@ const MyDonations = () => {
     try {
       const res = await api.get<ApiResponse<DonationSummary>>('/donate/my/summary');
       if (res.success && res.data) setSummary(res.data);
-    } catch { setError('Could not load donation summary.'); }
+    } catch { setError('Could not load contribution summary.'); }
     finally { setSummaryLoading(false); }
   }, []);
 
@@ -104,7 +105,7 @@ const MyDonations = () => {
       if (frequencyFilter) params.set('frequency', frequencyFilter);
       const res = await api.get<{ success: boolean; data: Donation[]; meta: PaginationMeta }>(`/donate/my?${params}`);
       if (res.success) { setDonations(res.data); setMeta(res.meta); }
-    } catch { setError('Could not load donation history.'); }
+    } catch { setError('Could not load contribution history.'); }
     finally { setListLoading(false); }
   }, [statusFilter, programFilter, frequencyFilter]);
 
@@ -153,10 +154,10 @@ const MyDonations = () => {
             Your Contributions
           </span>
           <h1 className="text-4xl sm:text-5xl font-black tracking-tight">
-            My <span className="text-orange-400">Donations</span>
+            My <span className="text-orange-400">Contributions</span>
           </h1>
           <p className="text-teal-100/90 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
-            Track your contributions, view payment details, and manage recurring donations.
+            Track your contributions, view payment details, and manage recurring contributions.
           </p>
         </div>
       </section>
@@ -176,8 +177,8 @@ const MyDonations = () => {
           </div>
         ) : summary ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <SummaryCard icon={<IndianRupee size={20} />} label="Total Donated" value={formatCurrency(summary.totalDonated)} accent="orange" />
-            <SummaryCard icon={<Heart size={20} />} label="Donations Made" value={String(summary.allDonationsCount)} accent="teal" />
+            <SummaryCard icon={<IndianRupee size={20} />} label="Total Contributed" value={formatCurrency(summary.totalDonated)} accent="orange" />
+            <SummaryCard icon={<Heart size={20} />} label="Contributions Made" value={String(summary.allDonationsCount)} accent="teal" />
             <SummaryCard icon={<RotateCcw size={20} />} label="Active Recurring" value={String(summary.activeRecurring)} accent="blue" />
             <SummaryCard icon={<TrendingUp size={20} />} label="Monthly Commitment" value={summary.recurringCommitment > 0 ? formatCurrency(summary.recurringCommitment) : '—'} accent="purple" />
           </div>
@@ -189,15 +190,15 @@ const MyDonations = () => {
             <div className="w-16 h-16 rounded-2xl bg-orange-50 flex items-center justify-center mx-auto">
               <Heart size={28} className="text-orange-400" />
             </div>
-            <h3 className="text-xl font-black text-[#042F2E]">You haven't made any donations yet</h3>
+            <h3 className="text-xl font-black text-[#042F2E]">You haven't made any contributions yet</h3>
             <p className="text-gray-500 max-w-md mx-auto">
-              Support an initiative and your donation history will appear here. Every contribution makes a real difference.
+              Support an initiative and your contribution history will appear here. Every contribution makes a real difference.
             </p>
             <Link
               to="/donate"
               className="inline-flex items-center gap-2 bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold px-6 py-3 rounded-xl shadow-lg shadow-orange-500/25 hover:shadow-orange-500/40 transition-all"
             >
-              <Heart size={16} /> Make Your First Donation
+              <Heart size={16} /> Make Your First Contribution
             </Link>
           </div>
         )}
@@ -213,7 +214,7 @@ const MyDonations = () => {
                 <div key={item._id} className="p-4 bg-gray-50 rounded-xl border border-gray-100 hover:border-orange-200 transition-colors">
                   <div className="text-sm font-bold text-[#042F2E] truncate">{getProgramTitle(item._id)}</div>
                   <div className="text-xl font-black text-orange-600 mt-1">{formatCurrency(item.totalAmount)}</div>
-                  <div className="text-xs text-gray-500 mt-0.5">{item.count} donation{item.count !== 1 ? 's' : ''}</div>
+                  <div className="text-xs text-gray-500 mt-0.5">{item.count} contribution{item.count !== 1 ? 's' : ''}</div>
                 </div>
               ))}
             </div>
@@ -224,7 +225,7 @@ const MyDonations = () => {
         {!recurringLoading && recurring.length > 0 && (
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sm:p-8">
             <h2 className="text-lg font-black text-[#042F2E] uppercase tracking-wider mb-6 flex items-center gap-2">
-              <CalendarClock size={18} className="text-orange-500" /> Active Recurring Donations
+              <CalendarClock size={18} className="text-orange-500" /> Active Recurring Contributions
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {recurring.filter(r => r.status === 'active').map(rec => (
@@ -266,7 +267,7 @@ const MyDonations = () => {
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sm:p-8">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
               <h2 className="text-lg font-black text-[#042F2E] uppercase tracking-wider flex items-center gap-2">
-                <FileText size={18} className="text-orange-500" /> Donation History
+                <FileText size={18} className="text-orange-500" /> Contribution History
               </h2>
               <button
                 onClick={() => setFilterOpen(!filterOpen)}
@@ -319,7 +320,7 @@ const MyDonations = () => {
               </div>
             ) : donations.length === 0 ? (
               <div className="text-center py-10 text-gray-500 text-sm">
-                No donations match the selected filters.
+                No contributions match the selected filters.
               </div>
             ) : (
               <div className="space-y-3">
@@ -414,13 +415,22 @@ const MyDonations = () => {
 
                   <StatusBadge status={selectedDonation.donation.status} />
 
+                  {/* Certificate of Appreciation */}
+                  <a
+                    href={`${API_BASE}/donate/${selectedDonation.donation._id}/certificate`}
+                    className="flex items-center justify-center gap-2 w-full bg-gradient-to-r from-orange-500 to-amber-500 text-[#042F2E] font-black py-3 rounded-xl shadow-md hover:from-orange-400 hover:to-amber-400 transition-all"
+                  >
+                    <FileText size={16} /> Download Certificate of Appreciation
+                  </a>
+
                   {/* Donation Info */}
                   <div className="space-y-3 pt-4 border-t border-gray-100">
-                    <h4 className="text-xs font-black uppercase tracking-widest text-[#042F2E]">Donation Information</h4>
+                    <h4 className="text-xs font-black uppercase tracking-widest text-[#042F2E]">Contribution Information</h4>
                     <DetailRow label="Amount" value={formatCurrency(selectedDonation.donation.amount)} />
                     <DetailRow label="Date" value={formatDate(selectedDonation.donation.createdAt)} />
                     <DetailRow label="Type" value={formatFrequency(selectedDonation.donation.frequency)} />
                     <DetailRow label="Initiative" value={getProgramTitle(selectedDonation.donation.program)} />
+                    {selectedDonation.donation.pan && <DetailRow label="PAN" value={selectedDonation.donation.pan} mono />}
                     {selectedDonation.donation.message && <DetailRow label="Message" value={selectedDonation.donation.message} />}
                   </div>
 
@@ -479,12 +489,12 @@ const MyDonations = () => {
                   {/* No payment info notice */}
                   {!selectedDonation.transaction && !selectedDonation.donation.gatewayPaymentId && selectedDonation.donation.status === 'pending' && (
                     <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm">
-                      <strong>Payment pending.</strong> This donation intent has been received. Payment processing will be available once a payment gateway is configured.
+                      <strong>Payment pending.</strong> This contribution intent has been received. Payment processing will be available once a payment gateway is configured.
                     </div>
                   )}
                 </div>
               ) : (
-                <div className="p-12 text-center text-gray-500 text-sm">Could not load donation details.</div>
+                <div className="p-12 text-center text-gray-500 text-sm">Could not load contribution details.</div>
               )}
             </motion.div>
           </motion.div>

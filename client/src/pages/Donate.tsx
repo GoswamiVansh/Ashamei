@@ -2,9 +2,17 @@ import { useState, useEffect, useRef, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import ScrollReveal from '../components/ScrollReveal';
 import { api } from '../utils/api';
+import { API_BASE } from '../utils/config';
+import { loadRazorpayScript, type RazorpaySuccessResponse } from '../utils/razorpay';
 import { useUser } from '../context/userContext';
-import type { ApiResponse } from '../types';
+import type { ApiResponse, Donation } from '../types';
 import { programs } from '../utils/data';
+
+interface DonationOrder {
+  donation: Donation;
+  order?: { id: string; amount: number; currency: string };
+  keyId?: string;
+}
 
 const Donate = () => {
   const { user } = useUser();
@@ -23,10 +31,12 @@ const Donate = () => {
     lastName: '',
     email: '',
     phone: '',
+    pan: '',
     program: '',
     message: '',
   });
   const [status, setStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [certificateId, setCertificateId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const inFlight = useRef(false);
 
@@ -61,28 +71,101 @@ const Donate = () => {
       setStatus({ type: 'error', message: 'Enter a contribution amount of at least ₹1.' });
       return;
     }
+    const pan = formData.pan.trim().toUpperCase();
+    if (pan && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) {
+      setStatus({ type: 'error', message: 'Enter a valid PAN (e.g. ABCDE1234F), or leave it blank.' });
+      return;
+    }
     inFlight.current = true;
     setLoading(true);
     setStatus(null);
+    setCertificateId(null);
+
+    const release = () => { inFlight.current = false; setLoading(false); };
+    const donorName = `${formData.firstName} ${formData.lastName}`.trim();
+
+    const onDonationComplete = (donationId: string, message: string) => {
+      setStatus({ type: 'success', message });
+      setCertificateId(donationId);
+      setFormData({ firstName: '', lastName: '', email: '', phone: '', pan: '', program: '', message: '' });
+      setCustomAmount('');
+    };
 
     try {
-      const response = await api.post<ApiResponse>('/donate', {
+      const response = await api.post<ApiResponse<DonationOrder>>('/donate', {
         ...formData,
+        pan,
         amount: finalAmount,
         frequency,
       });
-      if (response.success) {
-        setStatus({ type: 'success', message: response.message || 'Thank you for your generous contribution!' });
-        setFormData({ firstName: '', lastName: '', email: '', phone: '', program: '', message: '' });
-        setCustomAmount('');
-      } else {
+
+      if (!response.success || !response.data?.donation) {
         setStatus({ type: 'error', message: response.error || 'Something went wrong' });
+        release();
+        return;
       }
+
+      const { donation, order, keyId } = response.data;
+
+      // No gateway configured — the donation is recorded as an intent.
+      if (!order || !keyId) {
+        onDonationComplete(donation._id, response.message || 'Thank you for your generous contribution!');
+        release();
+        return;
+      }
+
+      const scriptReady = await loadRazorpayScript();
+      if (!scriptReady || !window.Razorpay) {
+        setStatus({ type: 'error', message: 'Could not load the payment window. Check your connection and try again.' });
+        release();
+        return;
+      }
+
+      const rzp = new window.Razorpay({
+        key: keyId,
+        order_id: order.id,
+        amount: order.amount,
+        currency: order.currency,
+        name: 'Ashamei Foundation',
+        description: `Contribution${frequency !== 'one-time' ? ` (${frequency})` : ''}`,
+        prefill: { name: donorName, email: formData.email, contact: formData.phone },
+        notes: { program: formData.program || 'General Fund' },
+        theme: { color: '#042F2E' },
+        handler: async (resp: RazorpaySuccessResponse) => {
+          try {
+            const verify = await api.post<ApiResponse<DonationOrder>>(`/donate/${donation._id}/verify`, {
+              razorpay_payment_id: resp.razorpay_payment_id,
+              razorpay_order_id: resp.razorpay_order_id,
+              razorpay_signature: resp.razorpay_signature,
+            });
+            if (verify.success) {
+              onDonationComplete(donation._id, verify.message || 'Payment successful. Thank you for your contribution!');
+            } else {
+              setStatus({ type: 'error', message: verify.error || 'We could not confirm your payment. Please contact us.' });
+            }
+          } catch {
+            setStatus({ type: 'error', message: 'Payment received but confirmation failed. Please contact us with your payment ID.' });
+          } finally {
+            release();
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setStatus({ type: 'error', message: 'Payment was cancelled. Your contribution has not been charged.' });
+            release();
+          },
+        },
+      });
+
+      rzp.on('payment.failed', () => {
+        setStatus({ type: 'error', message: 'The payment could not be completed. Please try again.' });
+        release();
+      });
+
+      rzp.open();
     } catch {
-      setStatus({ type: 'error', message: 'Failed to process donation. Please try again.' });
-    } finally {
-      inFlight.current = false;
-      setLoading(false);
+      setStatus({ type: 'error', message: 'Failed to process contribution. Please try again.' });
+      release();
     }
   };
 
@@ -112,11 +195,11 @@ const Donate = () => {
             <form onSubmit={handleSubmit} aria-busy={loading} aria-labelledby="donation-heading" className="bg-white rounded-3xl shadow-2xl border border-gray-100 p-5 sm:p-12 space-y-8">
               <div>
                 <h2 id="donation-heading" className="text-2xl sm:text-3xl font-black text-[#042F2E]">Select Contribution</h2>
-                <p className="text-sm text-gray-500 mt-1">Choose donation frequency and amount.</p>
+                <p className="text-sm text-gray-500 mt-1">Choose contribution frequency and amount.</p>
               </div>
 
               {/* Frequency Tabs */}
-              <div role="group" aria-label="Donation frequency" className="grid grid-cols-3 gap-2 p-1.5 bg-gray-100 rounded-2xl">
+              <div role="group" aria-label="Contribution frequency" className="grid grid-cols-3 gap-2 p-1.5 bg-gray-100 rounded-2xl">
                 {frequencies.map((f) => (
                   <button
                     key={f.key}
@@ -186,7 +269,7 @@ const Donate = () => {
               </div>
 
               <div className="border-t border-gray-100 pt-6 space-y-6">
-                <h3 className="text-lg font-bold text-[#042F2E]">Donor Information</h3>
+                <h3 className="text-lg font-bold text-[#042F2E]">Contributor Information</h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div className="space-y-1.5">
@@ -227,6 +310,18 @@ const Donate = () => {
                 </div>
 
                 <div className="space-y-1.5">
+                  <label htmlFor="don-pan" className="text-xs font-bold uppercase tracking-wider text-gray-700">PAN Number (Optional)</label>
+                  <input
+                    type="text" id="don-pan" name="pan" inputMode="text" autoCapitalize="characters" maxLength={10}
+                    placeholder="ABCDE1234F"
+                    value={formData.pan}
+                    onChange={(e) => setFormData({ ...formData, pan: e.target.value.toUpperCase() })}
+                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-base sm:text-sm font-mono tracking-wider uppercase focus:bg-white focus:border-orange-500"
+                  />
+                  <p className="text-xs text-gray-400">Required for an 80G tax-exemption receipt on eligible contributions.</p>
+                </div>
+
+                <div className="space-y-1.5">
                   <label htmlFor="don-prog" className="text-xs font-bold uppercase tracking-wider text-gray-700">Designate Contribution (Optional)</label>
                   <select
                     id="don-prog"
@@ -257,7 +352,7 @@ const Donate = () => {
               >
                 {loading
                   ? '⏳ Processing...'
-                  : `❤️ Donate ₹${finalAmount.toLocaleString()} ${frequency !== 'one-time' ? `/ ${frequency}` : ''}`}
+                  : `❤️ Contribute ₹${finalAmount.toLocaleString()} ${frequency !== 'one-time' ? `/ ${frequency}` : ''}`}
               </button>
 
               {status && (
@@ -268,9 +363,17 @@ const Donate = () => {
                   }`}
                 >
                   {status.message}
+                  {status.type === 'success' && certificateId && (
+                    <a
+                      href={`${API_BASE}/donate/${certificateId}/certificate`}
+                      className="mt-3 inline-flex items-center gap-2 bg-gradient-to-r from-orange-500 to-amber-500 text-[#042F2E] font-black px-5 py-2.5 rounded-xl shadow-md hover:from-orange-400 hover:to-amber-400 transition-all"
+                    >
+                      📜 Download Your Certificate of Appreciation
+                    </a>
+                  )}
                   {status.type === 'success' && user && (
                     <Link to="/my-donations" className="block mt-2 text-orange-700 font-bold hover:text-orange-700 underline underline-offset-2">
-                      View your donation history →
+                      View your contribution history →
                     </Link>
                   )}
                 </div>
@@ -282,12 +385,12 @@ const Donate = () => {
           <div className="lg:col-span-5 space-y-8">
             <ScrollReveal delay={1}>
               <div className="bg-gradient-to-b from-white to-orange-50/40 border border-orange-100 rounded-3xl p-8 shadow-lg space-y-6">
-                <h2 className="text-2xl font-black text-[#042F2E]">Why Donate to Ashamei?</h2>
+                <h2 className="text-2xl font-black text-[#042F2E]">Why Contribute to Ashamei?</h2>
                 <div className="space-y-4">
                   {[
                     '100% Tax Exemption under Section 80G',
                     'Direct Grassroots Allocation without middlemen',
-                    'Audited Annual Utilization Summary sent to donors',
+                    'Audited Annual Utilization Summary sent to contributors',
                     'Transparent Project-wise Accounting',
                     'Section 8 Certified Non-Profit Governance',
                   ].map((reason, idx) => (
@@ -322,7 +425,7 @@ const Donate = () => {
                 <p className="text-sm text-gray-600">
                   For wire transfers, CSR checks, or receipt queries, contact our finance desk at{' '}
                   <span className="text-orange-700 font-bold">donate@ashamei.org</span> or call{' '}
-                  <span className="text-[#042F2E] font-bold">+91 11 XXXX XXXX</span>.
+                  <a href="tel:+911247177751" className="text-[#042F2E] font-bold hover:text-orange-700">+91-124-717-7751</a>.
                 </p>
               </div>
             </ScrollReveal>

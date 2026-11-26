@@ -2,7 +2,7 @@ import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IPaymentTransaction extends Document {
   donationId: mongoose.Types.ObjectId;
-  userId: mongoose.Types.ObjectId;
+  userId?: mongoose.Types.ObjectId;
   provider: string;
   providerTransactionId?: string;
   amount: number;
@@ -19,7 +19,8 @@ export interface IPaymentTransaction extends Document {
 const PaymentTransactionSchema = new Schema<IPaymentTransaction>(
   {
     donationId: { type: Schema.Types.ObjectId, ref: 'Donation', required: true, index: true },
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    // Optional: guest donors have no account, but the payment is still recorded.
+    userId: { type: Schema.Types.ObjectId, ref: 'User', index: true },
     provider: { type: String, required: true, trim: true },
     providerTransactionId: { type: String, trim: true },
     amount: { type: Number, required: true, min: 0 },

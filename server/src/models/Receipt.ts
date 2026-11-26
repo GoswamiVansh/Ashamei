@@ -2,7 +2,7 @@ import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IReceipt extends Document {
   donationId: mongoose.Types.ObjectId;
-  userId: mongoose.Types.ObjectId;
+  userId?: mongoose.Types.ObjectId;
   receiptNumber: string;
   issueDate: Date;
   documentUrl?: string;
@@ -13,7 +13,8 @@ export interface IReceipt extends Document {
 const ReceiptSchema = new Schema<IReceipt>(
   {
     donationId: { type: Schema.Types.ObjectId, ref: 'Donation', required: true, index: true },
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    // Optional: a receipt can be issued for a guest (accountless) donation too.
+    userId: { type: Schema.Types.ObjectId, ref: 'User', index: true },
     receiptNumber: { type: String, required: true, unique: true, trim: true },
     issueDate: { type: Date, required: true, default: Date.now },
     documentUrl: { type: String, trim: true },

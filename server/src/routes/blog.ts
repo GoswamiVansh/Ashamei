@@ -1,13 +1,15 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import Blog, { StatusEnum } from '../models/Blog';
 import Comment from '../models/Comment';
-import Subscriber from '../models/Subscriber';
+import Newsletter from '../models/Newsletter';
 import mongoose, { type FilterQuery } from 'mongoose';
 import { authMiddleware } from '../middlewares/authMiddleware';
 import { escapeRegex, writeLimiter } from '../middleware/security';
 import { isValidEmail } from '../middleware/validation';
 import { sanitizeRichText, sanitizeBlogForRead } from '../utils/sanitizeHtml';
 import { blogUpload, getBlogMedia, BlogMediaError } from '../middleware/blogUpload';
+import { sendWelcomeEmail } from '../utils/mailer';
+import { notifyNewBlogIfNeeded } from '../utils/notifications';
 
 import { downloadBlogAttachment } from './blogAttachment';
 
@@ -220,12 +222,20 @@ router.post('/subscribe', writeLimiter, async (req: Request, res: Response, next
 
     const normalized = email.trim().toLowerCase();
 
-    const existing = await Subscriber.findOne({ email: normalized });
+    const existing = await Newsletter.findOne({ email: normalized });
     if (existing) {
-      return res.status(400).json({ success: false, message: 'Email already subscribed' });
+      if (existing.active) {
+        return res.status(200).json({ success: true, message: 'You are already subscribed to updates!' });
+      }
+      existing.active = true;
+      existing.unsubscribedAt = undefined;
+      await existing.save();
+      void sendWelcomeEmail(existing.email, existing.unsubscribeToken);
+      return res.status(200).json({ success: true, message: 'Welcome back! You have been re-subscribed.' });
     }
 
-    await Subscriber.create({ email: normalized });
+    const subscriber = await Newsletter.create({ email: normalized, source: 'blog' });
+    void sendWelcomeEmail(subscriber.email, subscriber.unsubscribeToken);
 
     return res.status(201).json({
       success: true,
@@ -297,6 +307,8 @@ router.post('/', authMiddleware, blogUpload, async (req: Request, res: Response,
       excerpt,
     });
     
+    if (newBlog.status === StatusEnum.Approved) void notifyNewBlogIfNeeded(newBlog._id);
+
     return res.status(201).json({ success: true, data: newBlog });
   } catch (error: any) {
     if (error instanceof BlogMediaError) return res.status(400).json({ success: false, message: error.message });
@@ -423,6 +435,8 @@ router.put('/:blogId', authMiddleware, blogUpload, async (req: Request, res: Res
     if (media.featuredImage !== undefined) blog.featuredImage = media.featuredImage;
 
     await blog.save();
+
+    if (blog.status === StatusEnum.Approved) void notifyNewBlogIfNeeded(blog._id);
 
     return res.status(200).json({ success: true, data: blog });
   } catch (error: any) {

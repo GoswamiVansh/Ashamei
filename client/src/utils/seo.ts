@@ -52,6 +52,10 @@ export const publicPageMetadata: Record<string, PageMetadata> = {
     title: 'Stories & Updates | Ashamei Foundation',
     description: 'Read community stories, program updates and articles from Ashamei Foundation on healthcare, education, livelihoods and social impact.',
   },
+  '/donate': {
+    title: 'Contribute | Ashamei Foundation',
+    description: 'Support Ashamei Foundation healthcare camps, remedial education, and sustainable livelihoods. 100% tax-exempt under Section 80G.',
+  },
 };
 
 const privatePageTitles: Record<string, string> = {
@@ -63,6 +67,8 @@ const privatePageTitles: Record<string, string> = {
   '/profile': 'Your Profile',
   '/addBlog': 'Write a Story',
   '/myblogs': 'Your Stories',
+  '/my-donations': 'My Contributions',
+  '/unsubscribe': 'Unsubscribe',
 };
 
 export function normalizeSiteOrigin(value?: string): string | undefined {

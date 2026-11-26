@@ -47,7 +47,7 @@ const awards = [
 
 const certifications = [
   { code: '12A', label: '12A Tax Exemption', body: 'Income Tax Department, GoI', desc: 'Full exemption of income from tax for charitable activities.' },
-  { code: '80G', label: '80G Donor Deduction', body: 'Income Tax Department, GoI', desc: 'All donations eligible for 50% tax deduction under 80G.' },
+  { code: '80G', label: '80G Contributor Deduction', body: 'Income Tax Department, GoI', desc: 'All contributions eligible for 50% tax deduction under 80G.' },
   { code: 'CSR-1', label: 'CSR-1 Registration', body: 'Ministry of Corporate Affairs', desc: 'Registered CSR implementing agency for Schedule VII projects.' },
   { code: 'FCRA', label: 'FCRA Registration', body: 'Ministry of Home Affairs', desc: 'Authorized to receive and utilize foreign contributions.' },
   { code: 'S.8', label: 'Section 8 Company', body: 'Registrar of Companies', desc: 'Licensed non-profit company under Companies Act 2013.' },

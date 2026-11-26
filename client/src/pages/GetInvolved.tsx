@@ -256,7 +256,7 @@ const GetInvolved = () => {
       id: 'contact' as EngagementTab,
       icon: '04',
       title: 'General Enquiry',
-      desc: 'Questions about our programs, donations, or reports? Reach our coordination desk directly.',
+      desc: 'Questions about our programs, contributions, or reports? Reach our coordination desk directly.',
       cta: 'Contact Us ↓',
       color: 'from-sky-600 to-indigo-600',
       borderColor: 'border-sky-600',
@@ -267,7 +267,7 @@ const GetInvolved = () => {
   const contactCards = [
     { icon: 'HQ', title: 'Headquarters', desc: 'New Delhi, India', detail: 'Community partnerships across India' },
     { icon: 'MAIL', title: 'Email Address', desc: 'info@ashamei.org', detail: 'For general inquiries & partnerships' },
-    { icon: 'TEL', title: 'Phone Number', desc: '+91 11 XXXX XXXX', detail: 'Mon - Sat, 9:00 AM to 6:00 PM IST' },
+    { icon: 'TEL', title: 'Phone Number', desc: '+91-124-717-7751', detail: 'Mon - Sat, 9:00 AM to 6:00 PM IST' },
     { icon: 'CSR', title: 'CSR Helpdesk', desc: 'csr@ashamei.org', detail: 'Section 135 compliance support' },
   ];
 

@@ -5,7 +5,7 @@ const SUGGESTIONS = [
   { to: '/programs', label: 'Our Programs' },
   { to: '/blogs', label: 'Blog & Stories' },
   { to: '/get-involved', label: 'Get Involved' },
-  // { to: '/donate', label: 'Donate' },
+  { to: '/donate', label: 'Contribute' },
 ];
 
 const NotFound = () => (

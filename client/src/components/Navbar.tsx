@@ -439,11 +439,8 @@ const Navbar = () => {
 
         </nav>
 
-        {/* Get Involved and account actions */}
-        <div className="hidden lg:flex items-center gap-2.5 flex-shrink-0">
-          <Link to="/get-involved" className={involvementButtonClass} aria-current={engagementActive ? 'page' : undefined}>
-            <InvolvementButtonLabel />
-          </Link>
+        {/* Account actions */}
+        <div className="hidden lg:flex items-center gap-5 xl:gap-7 flex-shrink-0">
           {user ? (
             <div className="relative" ref={profileRef} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setProfileDropdown(false); }}>
               {/* Avatar only — the name lives inside the menu, not the bar */}
@@ -498,15 +495,15 @@ const Navbar = () => {
                       <FileText className="w-4 h-4 flex-shrink-0" />
                       My Blogs
                     </Link>
-                    {/* <Link
+                    <Link
                       to="/my-donations"
 
                       className="px-3 py-2.5 text-sm text-white hover:bg-teal-900/80 hover:text-orange-400 rounded-xl transition-colors flex items-center gap-2.5"
                       onClick={() => setProfileDropdown(false)}
                     >
                       <Heart className="w-4 h-4 flex-shrink-0" />
-                      My Donations
-                    </Link> */}
+                      My Contributions
+                    </Link>
                     <Link
                       to="/profile"
 
@@ -533,20 +530,20 @@ const Navbar = () => {
           ) : (
             <Link
               to="/login"
-              className={headerButtonClass}
+              className={`text-sm font-bold transition-colors ${
+                scrolled ? 'text-[#042F2E] hover:text-orange-700' : 'text-white hover:text-orange-400'
+              }`}
             >
               Sign In
             </Link>
           )}
-          {/* <Link
+          <Link
             to="/donate"
-            className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-orange-500/25 hover:shadow-orange-500/40 hover:-translate-y-0.5 active:translate-y-0 transition-all text-sm tracking-wide flex items-center gap-2 whitespace-nowrap flex-shrink-0"
+            className="inline-flex items-center gap-2 rounded-full bg-[#ff8904] px-6 py-2.5 text-sm font-bold text-[#042F2E] shadow-sm transition-all hover:bg-[#ed7d00] hover:-translate-y-0.5 active:translate-y-0 whitespace-nowrap flex-shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ff8904]"
           >
-            <span>Donate</span>
-            <svg className="w-4 h-4 text-white flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-            </svg>
-          </Link> */}
+            <span>Contribute</span>
+            <Heart className="h-4 w-4 fill-current" strokeWidth={2} aria-hidden="true" />
+          </Link>
         </div>
 
         {/* Mobile menu button */}
@@ -650,14 +647,14 @@ const Navbar = () => {
                   <FileText className="w-4 h-4 flex-shrink-0" />
                   My Blogs
                 </Link>
-                {/* <Link
+                <Link
                   to="/my-donations"
                   className="flex items-center gap-2.5 text-white font-medium py-2 px-3 rounded-lg hover:bg-teal-900/50"
                   onClick={() => setMobileOpen(false)}
                 >
                   <Heart className="w-4 h-4 flex-shrink-0" />
-                  My Donations
-                </Link> */}
+                  My Contributions
+                </Link>
                 <Link
                   to="/profile"
                   className="flex items-center gap-2.5 text-white font-medium py-2 px-3 rounded-lg hover:bg-teal-900/50"
@@ -687,18 +684,16 @@ const Navbar = () => {
             </div>
           </div>
 
-          {/* <div className="pt-3 border-t border-teal-800/60">
+          <div className="pt-3 border-t border-teal-800/60">
             <Link
               to="/donate"
-              className="flex items-center justify-center gap-2 w-full text-center bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold py-3 rounded-xl shadow-lg shadow-orange-500/30"
+              className="flex items-center justify-center gap-2 w-full text-center bg-[#ff8904] hover:bg-[#ed7d00] text-[#042F2E] font-bold py-3 rounded-full shadow-sm transition-colors"
               onClick={() => setMobileOpen(false)}
             >
-              <span>Donate Now</span>
-              <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-              </svg>
+              <span>Contribute</span>
+              <Heart className="w-4 h-4 fill-current" strokeWidth={2} aria-hidden="true" />
             </Link>
-          </div> */}
+          </div>
         </nav>
       )}
     </header>

@@ -6,6 +6,7 @@ export interface IDonation extends Document {
   lastName: string;
   email: string;
   phone?: string;
+  pan?: string;
   amount: number;
   currency: string;
   frequency: 'one-time' | 'monthly' | 'quarterly' | 'annually';
@@ -26,6 +27,8 @@ const DonationSchema = new Schema<IDonation>({
   lastName: { type: String, required: true, trim: true },
   email: { type: String, required: true, trim: true, lowercase: true },
   phone: { type: String, trim: true },
+  // Indian Permanent Account Number — optional, stored uppercased for 80G receipts.
+  pan: { type: String, trim: true, uppercase: true },
   amount: { type: Number, required: true, min: 1 },
   currency: { type: String, default: 'INR', trim: true },
   frequency: { type: String, enum: ['one-time', 'monthly', 'quarterly', 'annually'], default: 'one-time' },

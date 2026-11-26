@@ -107,6 +107,18 @@ export const env = {
     email: process.env.ADMIN_EMAIL || '',
     password: process.env.ADMIN_PASSWORD || '',
   },
+
+  /**
+   * Razorpay payment gateway. The key id is public (sent to the browser to open
+   * Checkout); the key secret and webhook secret are server-only. When the key
+   * pair is absent the API falls back to recording a donation intent without a
+   * live payment. Accepts the common RAZARO* misspelling as an alias.
+   */
+  razorpay: {
+    keyId: (process.env.RAZORPAY_KEY_ID || process.env.RAZAROPAY_API_KEY || '').trim(),
+    keySecret: (process.env.RAZORPAY_KEY_SECRET || process.env.RAZAROPAY_SECRET || '').trim(),
+    webhookSecret: (process.env.RAZORPAY_WEBHOOK_SECRET || '').trim(),
+  },
 };
 
 if (isProduction && env.jwtAccessSecret === env.jwtRefreshSecret) throw new Error('[config] Access and refresh secrets must differ.');

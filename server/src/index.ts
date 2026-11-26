@@ -46,14 +46,18 @@ app.use(
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'"],
+        // Razorpay Checkout loads its widget script from checkout.razorpay.com.
+        scriptSrc: ["'self'", 'https://checkout.razorpay.com'],
         // React, framer-motion and gsap write inline styles.
         styleSrc: ["'self'", "'unsafe-inline'"],
         // Admins paste external image/video URLs (Unsplash, CDNs) into posts.
         imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
         mediaSrc: ["'self'", 'blob:', 'https:'],
         fontSrc: ["'self'", 'data:'],
-        connectSrc: ["'self'"],
+        // Razorpay Checkout calls its own API/analytics hosts from the browser.
+        connectSrc: ["'self'", 'https://*.razorpay.com', 'https://lumberjack.razorpay.com'],
+        // The Razorpay payment widget renders inside an iframe it owns.
+        frameSrc: ["'self'", 'https://api.razorpay.com', 'https://checkout.razorpay.com'],
         objectSrc: ["'none'"],
         frameAncestors: ["'none'"],
         baseUri: ["'self'"],
@@ -129,7 +133,12 @@ app.use(
   })
 );
 
-app.use(express.json({ limit: '1mb' }));
+// Capture the raw request bytes so the Razorpay webhook can verify its HMAC
+// signature over exactly what was sent (a re-serialised body would not match).
+app.use(express.json({
+  limit: '1mb',
+  verify: (req, _res, buf) => { (req as express.Request & { rawBody?: Buffer }).rawBody = buf; },
+}));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(cookieParser());
 app.use(sanitizeRequest);
@@ -179,7 +188,7 @@ app.use('/api', (req, res, next) => {
 
 // API Routes
 app.use('/api/contact', contactRoutes);
-// app.use('/api/donate', donationRoutes);
+app.use('/api/donate', donationRoutes);
 app.use('/api/volunteer', volunteerRoutes);
 app.use('/api/partnership', partnershipRoutes);
 app.use('/api/csr', csrRoutes);

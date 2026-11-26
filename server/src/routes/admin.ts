@@ -13,6 +13,7 @@ import { escapeRegex } from '../middleware/security';
 import { validateObjectId } from '../middleware/validation';
 import { isDbConnected } from '../config/db';
 import { sanitizeRichText, sanitizeBlogForRead } from '../utils/sanitizeHtml';
+import { notifyNewBlogIfNeeded } from '../utils/notifications';
 
 import { downloadBlogAttachment } from './blogAttachment';
 
@@ -403,6 +404,8 @@ router.post('/blogs', blogUpload, async (req: Request, res: Response) => {
       excerpt,
     });
 
+    if (newBlog.status === StatusEnum.Approved) void notifyNewBlogIfNeeded(newBlog._id);
+
     return res.status(201).json({ success: true, data: newBlog });
   } catch (error) {
     return fail(res, error, 'create blog');
@@ -435,6 +438,9 @@ const applyBlogUpdate = async (req: Request, res: Response) => {
 
     const editedBlog = await Blog.findByIdAndUpdate(req.params.id, { $set: blogUpdates }, { new: true, runValidators: true });
     if (!editedBlog) return res.status(404).json({ success: false, message: 'Blog not found' });
+
+    if (editedBlog.status === StatusEnum.Approved) void notifyNewBlogIfNeeded(editedBlog._id);
+
     return res.json({ editedBlog });
   } catch (error) {
     return fail(res, error, 'update blog');

@@ -43,6 +43,11 @@ services:
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
       # Frontend origin used in password-reset email links; independent of Host.
       APP_URL: ${APP_URL:-http://localhost:8080}
+      # Razorpay payment gateway. Only the key id reaches the browser; the secret
+      # and webhook secret stay inside the server container.
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-}
       SMTP_SECURE: ${SMTP_SECURE:-}

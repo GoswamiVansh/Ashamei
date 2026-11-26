@@ -82,6 +82,7 @@ export interface Donation {
   lastName: string;
   email: string;
   phone?: string;
+  pan?: string;
   amount: number;
   currency: string;
   frequency: DonationFrequency;

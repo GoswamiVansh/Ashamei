@@ -6,6 +6,8 @@ import AdminBlogs from '../components/Blog/AdminBlogs';
 import AdminBlogBanner from '../components/Blog/AdminBlogBanner';
 import AdminApplications from '../components/AdminApplications';
 import AdminPillarGallery from '../components/AdminPillarGallery';
+import AdminDonations from '../components/AdminDonations';
+import AdminSubscribers from '../components/AdminSubscribers';
 import { useUser } from '../context/userContext';
 import { API_BASE, resolveMediaUrl } from '../utils/config';
 import '../styles/admin-ui-fixes.css';
@@ -71,7 +73,7 @@ const AdminDashboard: React.FC = () => {
   const location = useLocation();
   const { user, isLoading: userLoading, logout } = useUser();
 
-  const [activeTab, setActiveTab] = useState<'reels' | 'resources' | 'reviews' | 'blogs' | 'blogBanner' | 'galleries' | 'applications'>(location.state?.tab === 'blogs' ? 'blogs' : 'reels');
+  const [activeTab, setActiveTab] = useState<'reels' | 'resources' | 'reviews' | 'blogs' | 'blogBanner' | 'galleries' | 'applications' | 'donations' | 'subscribers'>(location.state?.tab === 'blogs' ? 'blogs' : 'reels');
   const editorRef = useRef<HTMLDivElement>(null);
   const [reels, setReels] = useState<ReelItem[]>([]);
   const [resources, setResources] = useState<ResourceItem[]>([]);
@@ -593,9 +595,17 @@ const AdminDashboard: React.FC = () => {
               onClick={() => setActiveTab('applications')}
               className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap ${activeTab === 'applications' ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
             ><span>📑 Applications</span></button>
+            <button
+              onClick={() => setActiveTab('donations')}
+              className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap ${activeTab === 'donations' ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
+            ><span>💳 Contributions</span></button>
+            <button
+              onClick={() => setActiveTab('subscribers')}
+              className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap ${activeTab === 'subscribers' ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
+            ><span>✉️ Subscribers</span></button>
           </div>
 
-          <div className={`items-center gap-3 ${activeTab === 'blogBanner' || activeTab === 'galleries' || activeTab === 'applications' || activeTab === 'blogs' ? 'hidden' : 'flex'}`}>
+          <div className={`items-center gap-3 ${activeTab === 'blogBanner' || activeTab === 'galleries' || activeTab === 'applications' || activeTab === 'blogs' || activeTab === 'donations' || activeTab === 'subscribers' ? 'hidden' : 'flex'}`}>
             <div className="relative flex-1 sm:w-72">
               <input
                 type="text"
@@ -632,6 +642,10 @@ const AdminDashboard: React.FC = () => {
           ) : null
         )}
         {activeTab === 'applications' && <AdminApplications />}
+
+        {activeTab === 'donations' && <AdminDonations />}
+
+        {activeTab === 'subscribers' && <AdminSubscribers />}
 
         {activeTab === 'blogBanner' && <AdminBlogBanner onToast={showToast} />}
 

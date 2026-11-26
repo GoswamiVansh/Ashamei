@@ -78,6 +78,11 @@ const Footer = () => {
                 </Link>
               </li>
               <li>
+                <Link to="/donate" className="hover:text-orange-400 transition-colors flex items-center gap-2">
+                  <span className="text-orange-400">»</span> Contribute
+                </Link>
+              </li>
+              <li>
                 <Link to="/contact" className="hover:text-orange-400 transition-colors flex items-center gap-2">
                   <span className="text-orange-400">»</span> Contact Us
                 </Link>
