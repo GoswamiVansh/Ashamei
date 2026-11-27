@@ -23,7 +23,7 @@ const router = Router();
 router.post('/payment', async (req: Request, res: Response): Promise<void> => {
   if (!isRazorpayConfigured() || !env.razorpay.webhookSecret) {
     console.warn('[Webhook] Received but Razorpay webhook secret is not configured — ignoring.');
-    res.status(200).json({ received: true });
+    res.status(503).json({ received: false, message: 'Payment processing is not configured.' });
     return;
   }
 

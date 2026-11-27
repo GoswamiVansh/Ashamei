@@ -171,13 +171,11 @@ const Navbar = () => {
   return (
     <header
       onFocusCapture={() => setHidden(false)}
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 py-2 sm:py-3 ${
-        hidden && !mobileOpen && !aboutDropdown && !activitiesDropdown && !profileDropdown ? '-translate-y-full' : 'translate-y-0'
-      } ${
-        scrolled
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 py-2 sm:py-3 ${hidden && !mobileOpen && !aboutDropdown && !activitiesDropdown && !profileDropdown ? '-translate-y-full' : 'translate-y-0'
+        } ${scrolled
           ? 'bg-[#FDFCF6] shadow-sm border-b border-gray-100'
           : 'bg-transparent shadow-none border-b border-transparent'
-      }`}
+        }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
         {/* Logo */}
@@ -193,14 +191,12 @@ const Navbar = () => {
         </Link>
 
         {/* Desktop Nav */}
-        <nav aria-label="Primary navigation" className={`hidden lg:flex items-center gap-6 xl:gap-8 font-bold text-sm transition-colors ${
-          scrolled ? 'text-[#042F2E]' : 'text-white'
-        }`}>
+        <nav aria-label="Primary navigation" className={`hidden lg:flex items-center gap-6 xl:gap-8 font-bold text-sm transition-colors ${scrolled ? 'text-[#042F2E]' : 'text-white'
+          }`}>
           <Link
             to="/"
-            className={`transition-colors ${scrolled ? 'hover:text-orange-700' : 'hover:text-orange-400'} ${
-              location.pathname === '/' ? (scrolled ? 'text-orange-700 border-b-2 border-orange-500 pb-0.5' : 'text-orange-400 border-b-2 border-orange-400 pb-0.5') : ''
-            }`}
+            className={`transition-colors ${scrolled ? 'hover:text-orange-700' : 'hover:text-orange-400'} ${location.pathname === '/' ? (scrolled ? 'text-orange-700 border-b-2 border-orange-500 pb-0.5' : 'text-orange-400 border-b-2 border-orange-400 pb-0.5') : ''
+              }`}
           >
             Home
           </Link>
@@ -210,11 +206,10 @@ const Navbar = () => {
               onClick={event => { setAboutDropdown(open => event?.detail === 0 ? !open : true); setActivitiesDropdown(false); }}
               aria-expanded={aboutDropdown}
               aria-controls="about-menu"
-              className={`flex items-center gap-1.5 whitespace-nowrap transition-colors py-2 ${
-                scrolled ? 'hover:text-orange-700' : 'hover:text-orange-400'
-              } ${location.pathname === '/about'
-                ? (scrolled ? 'text-orange-700 border-b-2 border-orange-500 pb-0.5' : 'text-orange-400 border-b-2 border-orange-400 pb-0.5')
-                : ''}`}
+              className={`flex items-center gap-1.5 whitespace-nowrap transition-colors py-2 ${scrolled ? 'hover:text-orange-700' : 'hover:text-orange-400'
+                } ${location.pathname === '/about'
+                  ? (scrolled ? 'text-orange-700 border-b-2 border-orange-500 pb-0.5' : 'text-orange-400 border-b-2 border-orange-400 pb-0.5')
+                  : ''}`}
             >
               <span>About Us</span>
               <svg className={`w-4 h-4 transition-transform duration-200 ${aboutDropdown ? 'rotate-180 text-orange-400' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -250,7 +245,7 @@ const Navbar = () => {
                         {aboutItems.map(item => (
                           <Link key={item.path} to={item.path} onClick={() => setAboutDropdown(false)} className="flex items-center gap-5 py-4 px-2 group hover:bg-white/50 rounded-xl transition-all">
                             <div className="flex-shrink-0 w-24 h-16 rounded-xl overflow-hidden shadow-md">
-              <ResponsiveImage src={item.image} sizes="96px" alt="" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                              <ResponsiveImage src={item.image} sizes="96px" alt="" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
                             </div>
                             <div className={`flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center ${item.color}`}><item.icon className="w-5 h-5" aria-hidden="true" /></div>
                             <div className="flex-1 min-w-0">
@@ -281,13 +276,11 @@ const Navbar = () => {
               aria-expanded={activitiesDropdown}
               aria-controls="activities-menu"
               onClick={event => { setActivitiesDropdown(open => event?.detail === 0 ? !open : true); setAboutDropdown(false); }}
-              className={`flex items-center gap-1.5 transition-colors py-2 ${
-                scrolled ? 'hover:text-orange-700' : 'hover:text-orange-400'
-              } ${
-                location.pathname.startsWith('/programs')
+              className={`flex items-center gap-1.5 transition-colors py-2 ${scrolled ? 'hover:text-orange-700' : 'hover:text-orange-400'
+                } ${location.pathname.startsWith('/programs')
                   ? (scrolled ? 'text-orange-700 border-b-2 border-orange-500 pb-0.5' : 'text-orange-400 border-b-2 border-orange-400 pb-0.5')
                   : ''
-              }`}
+                }`}
             >
               <span>Thematic Areas</span>
               <svg
@@ -428,19 +421,21 @@ const Navbar = () => {
 
           <Link
             to="/blogs"
-            className={`transition-colors ${scrolled ? 'hover:text-orange-700' : 'hover:text-orange-400'} ${
-              location.pathname.startsWith('/blogs')
-                ? (scrolled ? 'text-orange-700 border-b-2 border-orange-500 pb-0.5' : 'text-orange-400 border-b-2 border-orange-400 pb-0.5')
-                : ''
-            }`}
+            className={`transition-colors ${scrolled ? 'hover:text-orange-700' : 'hover:text-orange-400'} ${location.pathname.startsWith('/blogs')
+              ? (scrolled ? 'text-orange-700 border-b-2 border-orange-500 pb-0.5' : 'text-orange-400 border-b-2 border-orange-400 pb-0.5')
+              : ''
+              }`}
           >
             Stories
           </Link>
 
         </nav>
 
-        {/* Account actions */}
-        <div className="hidden lg:flex items-center gap-5 xl:gap-7 flex-shrink-0">
+        {/* Get Involved and account actions */}
+        <div className="hidden lg:flex items-center gap-2.5 flex-shrink-0">
+          <Link to="/get-involved" className={involvementButtonClass} aria-current={engagementActive ? 'page' : undefined}>
+            <InvolvementButtonLabel />
+          </Link>
           {user ? (
             <div className="relative" ref={profileRef} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setProfileDropdown(false); }}>
               {/* Avatar only — the name lives inside the menu, not the bar */}
@@ -449,9 +444,8 @@ const Navbar = () => {
                 aria-label="Account menu"
                 aria-controls="account-navigation"
                 aria-expanded={profileDropdown}
-                className={`w-10 h-10 rounded-full overflow-hidden flex items-center justify-center bg-teal-50 border-2 shadow-sm transition-colors ${
-                  profileDropdown ? 'border-orange-500' : 'border-teal-200 hover:border-orange-500'
-                }`}
+                className={`w-10 h-10 rounded-full overflow-hidden flex items-center justify-center bg-teal-50 border-2 shadow-sm transition-colors ${profileDropdown ? 'border-orange-500' : 'border-teal-200 hover:border-orange-500'
+                  }`}
               >
                 {avatarSrc ? (
                   <ResponsiveImage src={avatarSrc} alt="" className="w-full h-full object-cover" />
@@ -502,7 +496,7 @@ const Navbar = () => {
                       onClick={() => setProfileDropdown(false)}
                     >
                       <Heart className="w-4 h-4 flex-shrink-0" />
-                      My Contributions
+                      My Donations
                     </Link>
                     <Link
                       to="/profile"
@@ -530,19 +524,19 @@ const Navbar = () => {
           ) : (
             <Link
               to="/login"
-              className={`text-sm font-bold transition-colors ${
-                scrolled ? 'text-[#042F2E] hover:text-orange-700' : 'text-white hover:text-orange-400'
-              }`}
+              className={headerButtonClass}
             >
               Sign In
             </Link>
           )}
           <Link
             to="/donate"
-            className="inline-flex items-center gap-2 rounded-full bg-[#ff8904] px-6 py-2.5 text-sm font-bold text-[#042F2E] shadow-sm transition-all hover:bg-[#ed7d00] hover:-translate-y-0.5 active:translate-y-0 whitespace-nowrap flex-shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ff8904]"
+            className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-orange-500/25 hover:shadow-orange-500/40 hover:-translate-y-0.5 active:translate-y-0 transition-all text-sm tracking-wide flex items-center gap-2 whitespace-nowrap flex-shrink-0"
           >
-            <span>Contribute</span>
-            <Heart className="h-4 w-4 fill-current" strokeWidth={2} aria-hidden="true" />
+            <span>Donate</span>
+            <svg className="w-4 h-4 text-white flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+            </svg>
           </Link>
         </div>
 
@@ -653,7 +647,7 @@ const Navbar = () => {
                   onClick={() => setMobileOpen(false)}
                 >
                   <Heart className="w-4 h-4 flex-shrink-0" />
-                  My Contributions
+                  My Donations
                 </Link>
                 <Link
                   to="/profile"
@@ -687,11 +681,13 @@ const Navbar = () => {
           <div className="pt-3 border-t border-teal-800/60">
             <Link
               to="/donate"
-              className="flex items-center justify-center gap-2 w-full text-center bg-[#ff8904] hover:bg-[#ed7d00] text-[#042F2E] font-bold py-3 rounded-full shadow-sm transition-colors"
+              className="flex items-center justify-center gap-2 w-full text-center bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold py-3 rounded-xl shadow-lg shadow-orange-500/30"
               onClick={() => setMobileOpen(false)}
             >
-              <span>Contribute</span>
-              <Heart className="w-4 h-4 fill-current" strokeWidth={2} aria-hidden="true" />
+              <span>Donate Now</span>
+              <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+              </svg>
             </Link>
           </div>
         </nav>

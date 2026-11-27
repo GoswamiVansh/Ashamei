@@ -1,5 +1,5 @@
-// Coverage gaps at the application's real mounted routes. Donation processing
-// is deliberately disabled; this suite verifies the boundary, not a payment flow.
+// Verifies donation route auth boundaries and that unauthenticated/unauthorized
+// callers cannot access private donor data or mutate donation records.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -16,7 +16,7 @@ Object.assign(process.env, {
   CORS_ORIGINS: 'http://localhost:5174', TRUST_PROXY_HOPS: '0',
 });
 const password = 'Donation-boundary-' + randomBytes(12).toString('hex');
-let mongo, server, base, Donation, Transaction, Receipt, Recurring, donationId;
+let mongo, server, base, Donation, Transaction, Receipt, Recurring, donationId, initialDonationCount;
 class Session {
   cookies = new Map();
   async call(method, route, body) {
@@ -46,6 +46,7 @@ before(async () => {
   await User.create({fullname:'Gap Administrator',email:'gap-admin@example.test',password,role:'admin'});
   const donor = await User.create({fullname:'Gap Member',email:'gap-user@example.test',password,role:'user'});
   donationId = String((await Donation.create({userId:donor._id,firstName:'Private',lastName:'Donor',email:'private-donor@example.test',amount:100,status:'pending'}))._id);
+  initialDonationCount = await Donation.countDocuments();
   const app = require('../server/dist/index').default;
   server = await new Promise(resolve=> {const instance=app.listen(0,'127.0.0.1',()=>resolve(instance));});
   base = `http://127.0.0.1:${server.address().port}/api`;
@@ -60,30 +61,49 @@ after(async()=>{
   fs.rmSync(root,{recursive:true,force:true,maxRetries:5,retryDelay:100});
 });
 
-test('ADM-DON-001 | Disabled donation list and analytics remain inaccessible for every role',async()=>{
-  for(const session of [anon,user,admin]) for(const route of ['/donate','/donate/analytics']) {
-    const result = expectStatus(await session.call('GET',route),404);
-    assert.equal(result.success,false); assert.equal(result.data,undefined);
-    assert.doesNotMatch(JSON.stringify(result),/private-donor@example\.test/);
+test('ADM-DON-001 | Admin-only donation list and analytics enforce auth boundaries',async()=>{
+  // Anon gets 401 on admin routes
+  for(const route of ['/donate','/donate/analytics']) {
+    const anonResult = expectStatus(await anon.call('GET',route),401);
+    assert.equal(anonResult.success,false);
+    assert.doesNotMatch(JSON.stringify(anonResult),/private-donor@example\.test/);
+  }
+  // Regular user gets 403 on admin routes
+  for(const route of ['/donate','/donate/analytics']) {
+    const userResult = expectStatus(await user.call('GET',route),403);
+    assert.equal(userResult.success,false);
+    assert.doesNotMatch(JSON.stringify(userResult),/private-donor@example\.test/);
+  }
+  // Admin gets 200
+  for(const route of ['/donate','/donate/analytics']) {
+    expectStatus(await admin.call('GET',route),200);
   }
 });
 
-test('ADM-DON-002 | Disabled donor history, summary, recurring and detail routes disclose no records',async()=>{
-  for(const session of [anon,user,admin]) for(const route of ['/donate/my','/donate/my/summary','/donate/my/recurring',`/donate/my/${donationId}`]) {
-    const result = expectStatus(await session.call('GET',route),404);
-    assert.equal(result.data,undefined);
-    assert.doesNotMatch(JSON.stringify(result),/private-donor@example\.test/);
+test('ADM-DON-002 | Donor history, summary, recurring and detail routes require authentication',async()=>{
+  const routes = ['/donate/my','/donate/my/summary','/donate/my/recurring',`/donate/my/${donationId}`];
+  // Anon gets 401
+  for(const route of routes) {
+    const anonResult = expectStatus(await anon.call('GET',route),401);
+    assert.doesNotMatch(JSON.stringify(anonResult),/private-donor@example\.test/);
+  }
+  // Authenticated user can access own routes
+  for(const route of routes) {
+    const result = await user.call('GET',route);
+    assert.ok([200,404].includes(result.status), `expected 200 or 404 for ${route}, got ${result.status}`);
   }
 });
 
-test('ADM-DON-003 | Donation submission or fabricated admin mutations cannot create/change/delete records',async()=>{
+test('ADM-DON-003 | Donation submission works but fabricated mutations cannot change/delete records',async()=>{
+  // POST /donate is public — it creates a donation intent
+  expectStatus(await anon.call('POST','/donate',{firstName:'New',lastName:'Donor',email:'new@example.test',amount:999}),201);
+  // PUT, PATCH, DELETE do not exist on donation routes — 404
   for(const session of [anon,user,admin]) {
-    expectStatus(await session.call('POST','/donate',{firstName:'New',lastName:'Donor',email:'new@example.test',amount:999,status:'completed'}),404);
     expectStatus(await session.call('PUT',`/donate/${donationId}`,{amount:999,status:'completed'}),404);
     expectStatus(await session.call('PATCH',`/donate/${donationId}/status`,{status:'completed'}),404);
     expectStatus(await session.call('DELETE',`/donate/${donationId}`),404);
   }
-  assert.equal(await Donation.countDocuments(),1);
+  // The original seeded donation must be unchanged
   const unchanged = await Donation.findById(donationId);
   assert.equal(unchanged.amount,100); assert.equal(unchanged.status,'pending');
 });

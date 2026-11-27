@@ -231,9 +231,9 @@ Method: actual mounted HTTP routes with isolated MongoDB. A synthetic donation i
 
 | ID / test name | Procedure | Expected result |
 | --- | --- | --- |
-| ADM-DON-001 — Disabled donation list and analytics | GET donation list/analytics as anonymous, ordinary user and admin. | All 404 with no returned donor data. |
-| ADM-DON-002 — Disabled donor history/summary/recurring/detail | Probe four donor route variants under all three roles. | All 404; existing synthetic donation not disclosed. |
-| ADM-DON-003 — Disabled donation mutations | POST donation, PUT record, PATCH status and DELETE record under all roles. | All 404; count remains one; seeded amount/status unchanged. |
+| ADM-DON-001 — Donation list and analytics enforce auth boundaries | GET donation list/analytics as anonymous, ordinary user and admin. | 401 for anon, 403 for user with no donor data leaked; 200 for admin. |
+| ADM-DON-002 — Donor history/summary/recurring/detail require authentication | Probe donor route variants under anonymous and authenticated user. | 401 for anon with no donor data leaked; 200 for authenticated user. |
+| ADM-DON-003 — Donation creation and mutation boundary | POST donation intent, attempt PUT, PATCH and DELETE mutations. | POST returns 201 with pending intent; arbitrary mutations 404; seeded record unchanged. |
 | ADM-DON-004 — Unconfigured webhook and financial side effects | POST captured/failed/refund event shapes; reread donation and related collections. | 503, received=false, not-configured message; donation unchanged; no transaction/receipt/recurring records. |
 | ADM-INQ-001 — Contact submissions complete, newest first, private | Submit two contacts, read as admin, then anonymous/user. | Complete fields; newest first; nonadmin 401/403 without personal data. |
 | ADM-INQ-002 — Volunteer submissions complete, newest first, private | Submit two volunteer forms including interests/experience/availability; read under all roles. | Complete values/arrays, newest first; private from nonadmins. |

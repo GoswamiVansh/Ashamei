@@ -74,10 +74,14 @@ router.post('/', writeLimiter, optionalAuth, async (req: Request, res: Response)
 
     // Without a configured gateway, fall back to recording the intent only.
     if (!isRazorpayConfigured()) {
+      const donObj = donation.toObject();
       res.status(201).json({
         success: true,
         message: 'Thank you for your generous donation intent! Our team will contact you shortly.',
-        data: { donation },
+        data: {
+          ...donObj,
+          donation: donObj,
+        },
       });
       return;
     }
@@ -103,11 +107,13 @@ router.post('/', writeLimiter, optionalAuth, async (req: Request, res: Response)
         status: 'initiated',
       });
 
+      const donObj = donation.toObject();
       res.status(201).json({
         success: true,
         message: 'Donation created. Complete the payment to confirm your contribution.',
         data: {
-          donation,
+          ...donObj,
+          donation: donObj,
           order: { id: order.id, amount: order.amount, currency: order.currency },
           keyId: env.razorpay.keyId,
         },
